@@ -1,47 +1,87 @@
 # Phone-O-Mac
 
-Pick photos and videos on an Android phone (tested on a Samsung Galaxy S24) and copy them to a Mac over USB.
+Copy photos and videos from an Android phone to a Mac over USB. Pick what you want from a thumbnail
+grid, copy it, and skip whatever you already have.
+
+macOS cannot browse Android phones on its own. Phone-O-Mac is a small native app for that job.
+
+## Features
+
+- Thumbnails grouped by month, with filters for photos, videos and folders
+- Select one, a shift-click range, a month, or everything shown
+- Progress, speed and time left; cancel at any point
+- Running a copy again skips files that are already there
+- Never changes or deletes anything on the phone
+- No external libraries; built for Apple Silicon and Intel (macOS 11 or later)
+
+## Two modes
+
+| | Easy mode | Fast mode |
+|---|---|---|
+| Protocol | MTP, spoken directly over USB | `adb` |
+| Phone setup | Choose "Transferring files" and tap Allow | Turn on USB debugging |
+| Listing a large library* | about 22 s | about 2 s |
+| Copy speed* | 33–43 MB/s | 37 MB/s |
+
+\* Measured on a Galaxy S24 with several thousand files over a USB 2.0 connection. The cable limits
+copy speed, so a USB 3 cable (5 Gbps or higher) should be faster.
 
 ## Install
 
-Open the DMG and drag Phone-O-Mac onto Applications. See `mac/How to open.txt` for the first launch.
+1. Build the DMG (below), open it and drag **Phone-O-Mac** onto Applications.
+2. The app is not notarized, so macOS blocks it the first time. See [How to open](mac/How%20to%20open.txt).
 
-## Build the Mac app and DMG
+## Build
 
-`sh mac/build.sh` builds `dist/Phone-O-Mac.app` and `dist/Phone-O-Mac-1.0.0.dmg` (needs Xcode).
-The app is native Swift and needs no Python. If `adb` is missing, it offers to download it from Google.
+Needs Xcode.
+
+```sh
+sh mac/build.sh
+```
+
+This produces `dist/Phone-O-Mac.app` and `dist/Phone-O-Mac-1.0.0.dmg`.
 
 To sign and notarize (needs an Apple Developer Program membership), store your credentials once with
 `xcrun notarytool store-credentials phoneomac`, then:
 
-    SIGN_ID="Developer ID Application: NAME (TEAMID)" NOTARY_PROFILE=phoneomac sh mac/build.sh
+```sh
+SIGN_ID="Developer ID Application: NAME (TEAMID)" NOTARY_PROFILE=phoneomac sh mac/build.sh
+```
 
-## Two modes
+## Setting up fast mode
 
-- **Easy mode:** no setup. Choose "Transferring files" in the phone's USB notification and tap Allow.
-- **Fast mode:** uses `adb`, so it needs USB debugging. The file list loads sooner; copy speed is about the same.
-
-## Phone setup for fast mode (once)
+The steps are for Samsung phones; other Android phones are similar.
 
 1. Settings → About phone → Software information → tap "Build number" 7 times.
 2. Settings → Developer options → turn on "USB debugging".
-3. If greyed out: Settings → Security and privacy → Auto Blocker → off.
+3. If it is greyed out: Settings → Security and privacy → Auto Blocker → off.
 4. Plug in, unlock, tap "Allow".
 
-Turn USB debugging (and Auto Blocker) back to how you had them when you don't need the app.
+If `adb` is not installed, the app offers to download it from Google. Turn USB debugging (and Auto
+Blocker) back to how you had them when you no longer need it.
 
-## Behaviour
+## How it behaves
 
-- Files go to `~/Pictures/Phone-O-Mac`, keeping the phone's folder layout.
+- Files go to `~/Pictures/Phone-O-Mac` by default, keeping the phone's folder layout.
 - A file already there with the same size is skipped. A different file with the same name gets a number.
-- Nothing is ever changed or deleted on the phone.
-- Secure Folder and files hidden from the gallery are not listed.
+- Easy mode also lists files that the phone's gallery hides.
+- `Android/data`, hidden folders and Samsung's Secure Folder are not listed.
 
-## Speed
+## Project layout
 
-Use a USB 3 cable (5 Gbps or higher), plugged straight into the Mac. A USB 2.0 cable tops out near 40 MB/s.
+| Path | What it is |
+|---|---|
+| `mac/main.swift` | The app: window, fast mode, copying |
+| `mac/mtp.swift` | Easy mode: MTP over USB |
+| `index.html` | The user interface |
+| `mac/build.sh`, `mac/icon.swift` | Build the app, icon and DMG |
+| `server.py`, `Phone-O-Mac.command` | Older browser version (`adb` only) |
 
-## Browser version
+## Status
 
-Double-click `Phone-O-Mac.command`, or run `python3 server.py`. The UI opens in your browser.
-Requires `adb` (`brew install android-platform-tools`).
+Tested with a Samsung Galaxy S24 on an Apple Silicon Mac. Other phones, Intel Macs and older macOS
+versions are untested.
+
+## License
+
+[MIT](LICENSE)
