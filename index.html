@@ -18,6 +18,11 @@
   button:disabled { opacity:.45; cursor:default; }
   .muted { color:var(--muted); }
   .grow { flex:1; }
+  .switch { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .switch button { border:0; border-radius:0; text-align:left; line-height:1.25; }
+  .switch button small { display:block; font-size:11px; opacity:.75; }
+  .switch button.on { background:var(--accent); color:#fff; }
+  .switch button.on:disabled { opacity:.7; }
   #notice { margin:16px; padding:14px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
   #notice:empty { display:none; }
   h2 { font-size:15px; margin:18px 16px 8px; display:flex; gap:10px; align-items:center; }
@@ -37,6 +42,10 @@
 <body>
 <header>
   <strong>Phone-O-Mac</strong>
+  <span class="switch" id="modes" hidden>
+    <button data-mode="fast">⚡ Fast mode · loads faster<small>Needs USB debugging</small></button>
+    <button data-mode="easy">Easy mode · loads slower<small>No setup · “Transferring files”</small></button>
+  </span>
   <select id="type">
     <option value="all">Photos and videos</option>
     <option value="photo">Photos only</option>
@@ -219,10 +228,16 @@ function refreshSelection() {
 }
 
 async function loadFiles() {
+  const mine = generation;
   $("rescan").disabled = true;
   notice("Reading the file list from your phone…");
+  const counter = native && setInterval(async () => {
+    const { found } = await api("/api/scanned");
+    if (found && $("rescan").disabled) notice(`Reading the file list from your phone… ${found} found`);
+  }, 700);
   try {
     const data = await api("/api/files?dest=" + encodeURIComponent($("dest").value));
+    if (mine !== generation) return;
     files = data.files;
     for (const id of [...selected]) if (!files.some((f) => f.id === id)) selected.delete(id);
     const folders = new Map();
@@ -238,19 +253,46 @@ async function loadFiles() {
     refreshSelection();
   } catch (e) {
     notice("Could not read the files: " + e.message, "Unlock the phone, then press Rescan.");
+  } finally {
+    clearInterval(counter);
   }
   $("rescan").disabled = false;
 }
 
-async function waitForPhone() {
+let generation = 0;  // switching modes abandons the previous wait
+
+function showMode(mode) {
+  for (const button of $("modes").children) button.classList.toggle("on", button.dataset.mode === mode);
+}
+
+async function waitForPhone(mine = ++generation) {
   let s;
   try { s = await api("/api/status"); }
   catch { notice("The Phone-O-Mac server is not running. Start it again, then reload this page."); return; }
+  if (mine !== generation) return;
+  if (s.mode) showMode(s.mode);
   if (s.state === "ready") {
     await loadFiles();
     if (s.usbMbps && s.usbMbps <= 480) {
       $("scanInfo").textContent += " · USB 2.0 cable or port: copying tops out near 40 MB/s";
     }
+    return;
+  }
+  if (s.mode === "easy") {
+    if (s.state === "locked") {
+      notice("Unlock your phone and tap “Allow” on the question about access to phone data.");
+    } else if (s.state === "busy") {
+      notice("The phone is connected but cannot be opened.",
+        "Choose “Transferring files” in the phone’s USB notification.",
+        "Close OpenMTP, MacDroid, Image Capture or Photos if they are open, then unplug and replug the cable.");
+    } else {
+      notice(
+        "Phone not found. No setup needed, just:",
+        "1. Plug in the cable and unlock the phone.",
+        "2. Pull down the notifications and tap the “USB” notification.",
+        "3. Choose “Transferring files”, then tap “Allow” if asked.");
+    }
+    setTimeout(() => waitForPhone(mine), 1500);
     return;
   }
   if (s.state === "noadb") {
@@ -267,7 +309,7 @@ async function waitForPhone() {
       "3. If it is greyed out: Settings → Security and privacy → Auto Blocker → turn it off.",
       "4. Plug in the cable, unlock the phone, and tap “Allow”.");
   }
-  setTimeout(waitForPhone, 2000);
+  setTimeout(() => waitForPhone(mine), 2000);
 }
 
 function offerInstall(problem) {
@@ -284,7 +326,8 @@ function offerInstall(problem) {
   accept.textContent = "Accept and download";
   accept.onclick = async () => {
     notice("Downloading from Google…");
-    try { await api("/api/install-adb", {}); waitForPhone(); }
+    const mine = generation;
+    try { await api("/api/install-adb", {}); if (mine === generation) waitForPhone(); }
     catch (e) { offerInstall(e.message); }
   };
   const row = document.createElement("div");
@@ -341,6 +384,21 @@ $("cancel").onclick = () => api("/api/cancel", {});
 $("reveal").onclick = () => api("/api/reveal", { dest: $("dest").value });
 $("rescan").onclick = loadFiles;
 if (native) {
+  $("modes").hidden = false;
+  for (const button of $("modes").children) {
+    button.onclick = async () => {
+      if (copying || button.classList.contains("on")) return;
+      await api("/api/mode", { mode: button.dataset.mode });
+      showMode(button.dataset.mode);
+      files = [];
+      selected.clear();
+      $("scanInfo").textContent = "";
+      applyFilters();
+      refreshSelection();
+      notice("Switching…");
+      waitForPhone();
+    };
+  }
   $("choose").hidden = false;
   $("choose").onclick = async () => {
     const { dest } = await api("/api/choose", {});

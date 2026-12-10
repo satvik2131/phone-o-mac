@@ -136,6 +136,7 @@ struct Media {
     let mtime: Int
     let date: Int
     let video: Bool
+    var handle: UInt32? = nil  // set in easy mode
     var name: String { String(path.split(separator: "/").last ?? "") }
     var relative: String {
         path.replacingOccurrences(of: #"^/storage/(emulated/\d+|[^/]+)/"#, with: "", options: .regularExpression)
@@ -180,12 +181,36 @@ final class Library {
             found[id] = Media(id: id, path: g[5], size: size, mtime: mtime,
                               date: taken > 0 ? taken : mtime * 1000, video: g[3] == "3")
         }
-        lock.lock(); files = found; lock.unlock()
+        replace(found)
         return Array(found.values)
+    }
+
+    func replace(_ found: [Int: Media]) {
+        lock.lock(); files = found; lock.unlock()
     }
 }
 
 let library = Library()
+
+// MARK: - Mode
+
+/// "fast" uses adb (USB debugging). "easy" uses file transfer, MTP (no setup).
+var mode: String {
+    get { UserDefaults.standard.string(forKey: "mode") ?? (findADB() != nil ? "fast" : "easy") }
+    set { UserDefaults.standard.set(newValue, forKey: "mode") }
+}
+
+func phoneStatus() -> [String: Any] {
+    var result: [String: Any]
+    if mode == "fast" {
+        result = status()
+    } else {
+        result = MTP.shared.status()
+        if let speed = usbSpeedMbps() { result["usbMbps"] = speed }
+    }
+    result["mode"] = mode
+    return result
+}
 
 // MARK: - Destination
 
@@ -226,8 +251,15 @@ func isImage(_ data: Data) -> Bool {
 }
 
 func thumbnail(_ media: Media) -> Data? {
-    let cached = cacheDir.appendingPathComponent("\(media.id)-\(media.size)-\(media.mtime).jpg")
+    let key = media.handle == nil ? "\(media.id)" : "mtp-" + media.name
+    let cached = cacheDir.appendingPathComponent("\(key)-\(media.size)-\(media.mtime).jpg")
     if let data = try? Data(contentsOf: cached) { return data }
+    if media.handle != nil {
+        guard let data = MTP.shared.thumbnail(media) else { return nil }
+        try? fm.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+        try? data.write(to: cached)
+        return data
+    }
     // Android keeps the thumbnails its gallery has already made, which is the fast path.
     let ready = ["DCIM", "Pictures", "Movies"].map { "/sdcard/\($0)/.thumbnails/\(media.id).jpg" }
     var data = adb(["exec-out", "cat \(ready.joined(separator: " ")) 2>/dev/null"], timeout: 30).out
@@ -248,6 +280,7 @@ final class CopyJob {
     private let lock = NSLock()
     private var state: [String: Any] = ["running": false]
     private var process: Process?
+    var isCancelled: Bool { read { cancelled } }
     private var part: URL?
     private var cancelled = false
 
@@ -292,7 +325,7 @@ final class CopyJob {
             } catch {  // one bad file must not stop the rest
                 if read({ cancelled }) { break }
                 var errors = ["\(media.name): \(error.localizedDescription)"]
-                let lost = status()["state"] as? String != "ready"
+                let lost = phoneStatus()["state"] as? String != "ready"
                 if lost { errors.append("Phone disconnected. Reconnect and press Copy again.") }
                 read { state["errors"] = (state["errors"] as! [String]) + errors }
                 if lost { break }
@@ -307,7 +340,24 @@ final class CopyJob {
         }
     }
 
+    private func pullOverMTP(_ media: Media, to target: URL) throws {
+        try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let partial = target.appendingPathExtension("part")
+        defer {
+            read { self.part = nil }
+            try? fm.removeItem(at: partial)
+        }
+        read { self.part = partial }
+        try MTP.shared.download(media, to: partial) { self.isCancelled }
+        if media.mtime > 0 {
+            let date = Date(timeIntervalSince1970: TimeInterval(media.mtime))
+            try fm.setAttributes([.modificationDate: date], ofItemAtPath: partial.path)
+        }
+        try fm.moveItem(at: partial, to: target)
+    }
+
     private func pull(_ media: Media, to target: URL) throws {
+        if media.handle != nil { return try pullOverMTP(media, to: target) }
         guard let tool = findADB() else { throw Failure("adb is not installed") }
         try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         let partial = target.appendingPathExtension("part")
@@ -349,6 +399,7 @@ final class CopyJob {
         read {
             cancelled = true
             if let process = process, process.isRunning { process.terminate() }
+            if process == nil, let part = part { try? fm.removeItem(at: part) }
         }
     }
 
@@ -367,6 +418,7 @@ final class CopyJob {
 }
 
 let job = CopyJob()
+var scanned = 0  // files found so far by the running scan (main thread)
 
 // MARK: - API used by the page
 
@@ -374,15 +426,31 @@ func handle(path: String, body: [String: Any]) throws -> Any {
     let url = URLComponents(string: "app://local" + path)
     switch url?.path {
     case "/api/status":
-        return status()
+        return phoneStatus()
+    case "/api/mode":
+        if job.running { throw Failure("Wait for the copy to finish before switching") }
+        mode = body["mode"] as? String == "easy" ? "easy" : "fast"
+        MTP.shared.close()
+        library.replace([:])
+        return ["mode": mode]
     case "/api/files":
         let dest = try parseDest(url?.queryItems?.first { $0.name == "dest" }?.value)
         let started = Date()
-        let files = try library.scan().sorted { $0.date > $1.date }.map { m -> [String: Any] in
+        var items: [Media]
+        if mode == "fast" {
+            items = try library.scan()
+        } else {
+            DispatchQueue.main.sync { scanned = 0 }
+            items = try MTP.shared.files { count in DispatchQueue.main.async { scanned = count } }
+            library.replace(Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }))
+        }
+        let files = items.sorted { $0.date > $1.date }.map { m -> [String: Any] in
             ["id": m.id, "name": m.name, "folder": m.folder, "size": m.size, "date": m.date,
              "video": m.video, "done": resolveTarget(dest, m).exists]
         }
         return ["files": files, "seconds": Date().timeIntervalSince(started)]
+    case "/api/scanned":
+        return DispatchQueue.main.sync { ["found": scanned] }
     case "/api/progress":
         return job.progress()
     case "/api/copy":
@@ -512,6 +580,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         NSApp.terminate(nil)
         return false
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        MTP.shared.close()
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

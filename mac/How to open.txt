@@ -15,4 +15,6 @@ macOS 14 and earlier:
 Only do this if you trust the person who gave you the app.
 
 THEN
-The app walks you through turning on USB debugging on your phone.
+Easy mode needs no setup: plug in the phone, pick "Transferring files" in its
+USB notification and tap Allow. Fast mode loads the list sooner but needs USB
+debugging; the app shows how to turn it on.

@@ -16,7 +16,12 @@ To sign and notarize (needs an Apple Developer Program membership), store your c
 
     SIGN_ID="Developer ID Application: NAME (TEAMID)" NOTARY_PROFILE=phoneomac sh mac/build.sh
 
-## Phone setup (once)
+## Two modes
+
+- **Easy mode:** no setup. Choose "Transferring files" in the phone's USB notification and tap Allow.
+- **Fast mode:** uses `adb`, so it needs USB debugging. The file list loads sooner; copy speed is about the same.
+
+## Phone setup for fast mode (once)
 
 1. Settings → About phone → Software information → tap "Build number" 7 times.
 2. Settings → Developer options → turn on "USB debugging".

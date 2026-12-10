@@ -17,7 +17,7 @@ rm -rf "$APP" "$DIST/Phone-O-Mac-$VERSION.dmg"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 for arch in arm64 x86_64; do
-  swiftc -swift-version 5 -O -target "$arch-apple-macos11.0" "$ROOT/mac/main.swift" -o "$WORK/$arch"
+  swiftc -swift-version 5 -O -target "$arch-apple-macos11.0" "$ROOT/mac/main.swift" "$ROOT/mac/mtp.swift" -o "$WORK/$arch"
 done
 lipo -create "$WORK/arm64" "$WORK/x86_64" -output "$APP/Contents/MacOS/PhoneOMac"
 
