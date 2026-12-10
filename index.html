@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone-O-Mac</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --panel:#f5f5f7; --line:#d2d2d7; --accent:#0071e3; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161617; --fg:#f5f5f7; --muted:#a1a1a6; --panel:#232325; --line:#3a3a3c; --accent:#2997ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg); padding-bottom:110px; }
+  header { position:sticky; top:0; z-index:2; background:var(--panel); border-bottom:1px solid var(--line); padding:10px 16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  footer { position:fixed; bottom:0; left:0; right:0; background:var(--panel); border-top:1px solid var(--line); padding:10px 16px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button, select, input[type=text] { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:5px 10px; }
+  button { cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  .muted { color:var(--muted); }
+  .grow { flex:1; }
+  #notice { margin:16px; padding:14px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+  #notice:empty { display:none; }
+  h2 { font-size:15px; margin:18px 16px 8px; display:flex; gap:10px; align-items:center; }
+  h2 button { font-size:12px; font-weight:400; padding:2px 8px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:4px; padding:0 16px; }
+  .tile { position:relative; aspect-ratio:1; background:var(--panel); border-radius:6px; overflow:hidden; cursor:pointer; user-select:none; border:3px solid transparent; }
+  .tile img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tile img:not([src]) { visibility:hidden; }
+  .tile .label { position:absolute; left:0; right:0; bottom:0; padding:2px 5px; font-size:11px; color:#fff; background:rgba(0,0,0,.55); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile.selected { border-color:var(--accent); }
+  .tile.selected::after { content:"✓"; position:absolute; top:5px; right:5px; width:22px; height:22px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font-weight:700; }
+  .tile.done::before { content:"copied"; position:absolute; top:5px; left:5px; z-index:1; font-size:10px; padding:1px 5px; border-radius:4px; background:#1d8a45; color:#fff; }
+  progress { width:100%; height:8px; accent-color:var(--accent); }
+  #more { height:1px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Phone-O-Mac</strong>
+  <select id="type">
+    <option value="all">Photos and videos</option>
+    <option value="photo">Photos only</option>
+    <option value="video">Videos only</option>
+  </select>
+  <select id="folder"></select>
+  <label><input type="checkbox" id="hideDone" checked> Hide already copied</label>
+  <button id="selectAll">Select all shown</button>
+  <button id="clear">Clear</button>
+  <span class="grow"></span>
+  <span class="muted" id="scanInfo"></span>
+  <button id="rescan">Rescan</button>
+</header>
+
+<div id="notice">Looking for your phone…</div>
+<main id="gallery"></main>
+<div id="more"></div>
+
+<footer>
+  <div class="row">
+    <span id="summary">Nothing selected</span>
+    <span class="grow"></span>
+    <span class="muted">Copy to</span>
+    <input type="text" id="dest" size="28" value="__DEST__">
+    <button id="choose" hidden>Choose…</button>
+    <button id="reveal">Open folder</button>
+    <button id="cancel" hidden>Cancel</button>
+    <button id="copy" class="primary" disabled>Copy</button>
+  </div>
+  <div id="progressBox" hidden>
+    <progress id="bar" max="1" value="0"></progress>
+    <div class="muted" id="progressText"></div>
+  </div>
+</footer>
+
+<script>
+const TOKEN = "__TOKEN__";
+const PAGE = 400;
+const $ = (id) => document.getElementById(id);
+let files = [], shown = [], rendered = 0, lastIndex = null, copying = false;
+const selected = new Set();
+
+const native = window.webkit?.messageHandlers?.api;
+
+async function api(path, body) {
+  if (native) return native.postMessage({ path, body: body || {} });
+  const res = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: { "X-Token": TOKEN },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+
+function fmt(bytes) {
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (bytes >= 1000 && i < units.length - 1) { bytes /= 1000; i++; }
+  return bytes.toFixed(i < 2 ? 0 : 1) + " " + units[i];
+}
+
+function clock(seconds) {
+  seconds = Math.round(seconds);
+  return seconds < 60 ? seconds + "s" : Math.floor(seconds / 60) + "m " + (seconds % 60) + "s";
+}
+
+function notice(...lines) {
+  $("notice").replaceChildren(...lines.map((text) => {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div;
+  }));
+}
+
+// Thumbnails: at most 4 requests at once, only for tiles near the screen.
+const queue = [];
+let active = 0;
+function pump() {
+  while (active < 4 && queue.length) {
+    const img = queue.pop();
+    if (!img.isConnected) continue;
+    active++;
+    img.onload = img.onerror = () => { active--; pump(); };
+    img.src = img.dataset.src;
+  }
+}
+const thumbs = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    const img = e.target;
+    const at = queue.indexOf(img);
+    if (at >= 0) queue.splice(at, 1);
+    if (e.isIntersecting && !img.getAttribute("src")) queue.push(img);
+  }
+  pump();
+}, { rootMargin: "300px" });
+
+const monthOf = (f) => new Date(f.date).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+function applyFilters() {
+  const type = $("type").value, folder = $("folder").value, hide = $("hideDone").checked;
+  shown = files.filter((f) =>
+    (type === "all" || (type === "video") === f.video) &&
+    (!folder || f.folder === folder) &&
+    !(hide && f.done));
+  rendered = 0;
+  lastIndex = null;
+  thumbs.disconnect();
+  queue.length = 0;
+  $("gallery").replaceChildren();
+  renderMore();
+  if (files.length && !shown.length) notice("Nothing matches these filters.");
+  else if (files.length) notice();
+}
+
+function renderMore() {
+  const gallery = $("gallery");
+  const end = Math.min(shown.length, rendered + PAGE);
+  for (let i = rendered; i < end; i++) {
+    const f = shown[i], month = monthOf(f);
+    let grid = gallery.lastElementChild;
+    if (!grid || grid.dataset.month !== month) {
+      const h = document.createElement("h2");
+      const button = document.createElement("button");
+      button.textContent = "Select month";
+      button.onclick = () => {
+        for (const x of shown) if (monthOf(x) === month) selected.add(x.id);
+        refreshSelection();
+      };
+      h.append(month, button);
+      grid = document.createElement("div");
+      grid.className = "grid";
+      grid.dataset.month = month;
+      gallery.append(h, grid);
+    }
+    const tile = document.createElement("div");
+    tile.className = "tile" + (selected.has(f.id) ? " selected" : "") + (f.done ? " done" : "");
+    tile.dataset.id = f.id;
+    tile.title = `${f.folder}/${f.name}\n${fmt(f.size)}\n${new Date(f.date).toLocaleString()}`;
+    const img = document.createElement("img");
+    img.dataset.src = `/thumb?id=${f.id}&t=${TOKEN}`;
+    img.alt = "";
+    const label = document.createElement("div");
+    label.className = "label";
+    label.textContent = (f.video ? "▶ " + fmt(f.size) + " · " : "") + f.name;
+    tile.append(img, label);
+    tile.onclick = (e) => toggle(i, e.shiftKey);
+    grid.append(tile);
+    thumbs.observe(img);
+  }
+  rendered = end;
+}
+
+new IntersectionObserver((entries) => {
+  if (entries[0].isIntersecting && rendered < shown.length) {
+    renderMore();
+  }
+}, { rootMargin: "800px" }).observe($("more"));
+
+function toggle(index, range) {
+  const on = !selected.has(shown[index].id);
+  const from = range && lastIndex !== null ? Math.min(lastIndex, index) : index;
+  const to = range && lastIndex !== null ? Math.max(lastIndex, index) : index;
+  for (let i = from; i <= to; i++) {
+    if (on) selected.add(shown[i].id); else selected.delete(shown[i].id);
+  }
+  lastIndex = index;
+  refreshSelection();
+}
+
+function refreshSelection() {
+  for (const tile of document.querySelectorAll(".tile")) {
+    tile.classList.toggle("selected", selected.has(Number(tile.dataset.id)));
+  }
+  const picked = files.filter((f) => selected.has(f.id));
+  const bytes = picked.reduce((n, f) => n + f.size, 0);
+  $("summary").textContent = picked.length ? `${picked.length} selected · ${fmt(bytes)}` : "Nothing selected";
+  $("copy").disabled = copying || !picked.length;
+}
+
+async function loadFiles() {
+  $("rescan").disabled = true;
+  notice("Reading the file list from your phone…");
+  try {
+    const data = await api("/api/files?dest=" + encodeURIComponent($("dest").value));
+    files = data.files;
+    for (const id of [...selected]) if (!files.some((f) => f.id === id)) selected.delete(id);
+    const folders = new Map();
+    for (const f of files) folders.set(f.folder, (folders.get(f.folder) || 0) + 1);
+    const current = $("folder").value;
+    $("folder").replaceChildren(
+      new Option("All folders", ""),
+      ...[...folders].sort((a, b) => b[1] - a[1]).map(([name, n]) => new Option(`${name} (${n})`, name)));
+    $("folder").value = folders.has(current) ? current : "";
+    $("scanInfo").textContent = `${files.length} files found in ${data.seconds.toFixed(1)}s`;
+    applyFilters();
+    if (!files.length) notice("No photos or videos found on the phone.");
+    refreshSelection();
+  } catch (e) {
+    notice("Could not read the files: " + e.message, "Unlock the phone, then press Rescan.");
+  }
+  $("rescan").disabled = false;
+}
+
+async function waitForPhone() {
+  let s;
+  try { s = await api("/api/status"); }
+  catch { notice("The Phone-O-Mac server is not running. Start it again, then reload this page."); return; }
+  if (s.state === "ready") {
+    await loadFiles();
+    if (s.usbMbps && s.usbMbps <= 480) {
+      $("scanInfo").textContent += " · USB 2.0 cable or port: copying tops out near 40 MB/s";
+    }
+    return;
+  }
+  if (s.state === "noadb") {
+    offerInstall();
+    return;
+  }
+  if (s.state === "unauthorized") {
+    notice("Unlock your phone and tap “Allow” on the USB debugging prompt.");
+  } else {
+    notice(
+      "Phone not found. Turn on USB debugging once:",
+      "1. Settings → About phone → Software information → tap “Build number” 7 times.",
+      "2. Settings → Developer options → turn on “USB debugging”.",
+      "3. If it is greyed out: Settings → Security and privacy → Auto Blocker → turn it off.",
+      "4. Plug in the cable, unlock the phone, and tap “Allow”.");
+  }
+  setTimeout(waitForPhone, 2000);
+}
+
+function offerInstall(problem) {
+  notice(
+    "One more thing to download.",
+    "Phone-O-Mac talks to your phone with Google’s Android SDK Platform-Tools (adb), about 15 MB, downloaded from dl.google.com. " +
+    "By downloading it you accept Google’s terms for it.",
+    ...(problem ? ["Download failed: " + problem] : []));
+  const terms = document.createElement("button");
+  terms.textContent = "Read Google’s terms";
+  terms.onclick = () => api("/api/terms", {});
+  const accept = document.createElement("button");
+  accept.className = "primary";
+  accept.textContent = "Accept and download";
+  accept.onclick = async () => {
+    notice("Downloading from Google…");
+    try { await api("/api/install-adb", {}); waitForPhone(); }
+    catch (e) { offerInstall(e.message); }
+  };
+  const row = document.createElement("div");
+  row.className = "row";
+  row.append(accept, terms);
+  $("notice").append(row);
+}
+
+async function poll() {
+  let p;
+  try { p = await api("/api/progress"); }
+  catch { setTimeout(poll, 2000); return; }
+  if (p.total === undefined) return;
+  copying = p.running;
+  $("progressBox").hidden = false;
+  $("cancel").hidden = !p.running;
+  $("bar").value = p.totalBytes ? p.doneBytes / p.totalBytes : 0;
+  const counts = `${p.copied} copied, ${p.skipped} already there`;
+  const speed = fmt(p.bytesPerSec) + "/s";
+  if (p.running) {
+    const left = p.bytesPerSec > 0 ? clock((p.totalBytes - p.doneBytes) / p.bytesPerSec) + " left" : "";
+    $("progressText").textContent =
+      `${counts} of ${p.total} · ${fmt(p.doneBytes)} of ${fmt(p.totalBytes)} · ${speed} · ${left} · ${p.current}`;
+    setTimeout(poll, 500);
+  } else {
+    const verdict = p.cancelled ? "Cancelled" : p.errors.length ? "Finished with errors" : "Done";
+    $("progressText").textContent =
+      `${verdict}: ${counts} in ${clock(p.elapsed)}` +
+      (p.copied ? ` at ${speed}` : "") +
+      (p.errors.length ? ` · ${p.errors.length} problem(s): ${p.errors.slice(-3).join(" | ")}` : "");
+    const copied = new Set(p.copiedIds);
+    for (const f of files) if (copied.has(f.id)) { f.done = true; selected.delete(f.id); }
+    for (const tile of document.querySelectorAll(".tile")) {
+      if (copied.has(Number(tile.dataset.id))) tile.classList.add("done");
+    }
+  }
+  refreshSelection();
+}
+
+$("copy").onclick = async () => {
+  copying = true;
+  $("copy").disabled = true;
+  try {
+    await api("/api/copy", { ids: files.filter((f) => selected.has(f.id)).map((f) => f.id), dest: $("dest").value });
+    poll();
+  } catch (e) {
+    copying = false;
+    $("progressBox").hidden = false;
+    $("progressText").textContent = e.message;
+    refreshSelection();
+  }
+};
+$("cancel").onclick = () => api("/api/cancel", {});
+$("reveal").onclick = () => api("/api/reveal", { dest: $("dest").value });
+$("rescan").onclick = loadFiles;
+if (native) {
+  $("choose").hidden = false;
+  $("choose").onclick = async () => {
+    const { dest } = await api("/api/choose", {});
+    if (dest) { $("dest").value = dest; loadFiles(); }
+  };
+}
+$("dest").onchange = loadFiles;
+$("type").onchange = $("folder").onchange = $("hideDone").onchange = applyFilters;
+$("selectAll").onclick = () => { for (const f of shown) selected.add(f.id); refreshSelection(); };
+$("clear").onclick = () => { selected.clear(); refreshSelection(); };
+
+waitForPhone();
+poll();
+</script>
+</body>
+</html>

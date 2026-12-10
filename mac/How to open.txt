@@ -1,0 +1,18 @@
+INSTALL
+Drag "Phone-O-Mac" onto the Applications folder.
+
+FIRST LAUNCH
+This app is not notarized by Apple, so macOS blocks it the first time.
+
+macOS 15 (Sequoia) and later:
+  1. Open Phone-O-Mac. When macOS says it can't be opened, click Done.
+  2. Go to System Settings > Privacy & Security, scroll down,
+     and click "Open Anyway" next to Phone-O-Mac.
+
+macOS 14 and earlier:
+  Control-click Phone-O-Mac in Applications, choose Open, then Open again.
+
+Only do this if you trust the person who gave you the app.
+
+THEN
+The app walks you through turning on USB debugging on your phone.
