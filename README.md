@@ -5,6 +5,10 @@ grid, copy it, and skip whatever you already have.
 
 macOS cannot browse Android phones on its own. Phone-O-Mac is a small native app for that job.
 
+**[Download the latest release](https://github.com/satvik2131/phone-o-mac/releases/latest)**
+
+![Thumbnails grouped by month, with several selected (sample pictures)](docs/screenshots/browse.png)
+
 ## Features
 
 - Thumbnails grouped by month, with filters for photos, videos and folders
@@ -28,7 +32,7 @@ copy speed, so a USB 3 cable (5 Gbps or higher) should be faster.
 
 ## Install
 
-1. Build the DMG (below), open it and drag **Phone-O-Mac** onto Applications.
+1. Download the DMG from [Releases](https://github.com/satvik2131/phone-o-mac/releases/latest), open it and drag **Phone-O-Mac** onto Applications.
 2. The app is not notarized, so macOS blocks it the first time. See [How to open](mac/How%20to%20open.txt).
 
 ## Build

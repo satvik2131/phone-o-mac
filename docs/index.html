@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone-O-Mac: copy photos and videos from Android to Mac</title>
+<meta name="description" content="A free, open-source Mac app to copy photos and videos from an Android phone over USB.">
+<meta property="og:title" content="Phone-O-Mac">
+<meta property="og:description" content="Copy photos and videos from an Android phone to a Mac over USB. Free and open source.">
+<meta property="og:image" content="https://satvik2131.github.io/phone-o-mac/screenshots/browse.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --panel:#f5f5f7; --line:#d2d2d7; --accent:#0071e3; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161617; --fg:#f5f5f7; --muted:#a1a1a6; --panel:#232325; --line:#3a3a3c; --accent:#2997ff; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:860px; margin:0 auto; padding:48px 20px; }
+  h1 { font-size:40px; margin:0 0 8px; }
+  h2 { font-size:22px; margin:44px 0 10px; }
+  a { color:var(--accent); }
+  .lead { font-size:20px; color:var(--muted); margin:0 0 24px; }
+  .button { display:inline-block; background:var(--accent); color:#fff; font-weight:600; text-decoration:none; padding:12px 22px; border-radius:10px; }
+  .small { font-size:14px; color:var(--muted); }
+  img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:12px; margin-top:28px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card h3 { margin:0 0 6px; font-size:17px; }
+  .card p { margin:0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Phone-O-Mac</h1>
+  <p class="lead">Copy photos and videos from your Android phone to your Mac over USB.</p>
+  <a class="button" href="https://github.com/satvik2131/phone-o-mac/releases/latest/download/Phone-O-Mac-1.0.0.dmg">Download for Mac</a>
+  <p class="small">Free and open source · under 1 MB · macOS 11 or later · Apple Silicon and Intel</p>
+  <img src="screenshots/browse.png" width="2400" height="1560" alt="Thumbnails grouped by month with several selected (sample pictures)">
+
+  <h2>What it does</h2>
+  <ul>
+    <li>Shows your photos and videos as thumbnails, grouped by month</li>
+    <li>Copies just what you select, with speed and time left</li>
+    <li>Skips files you have already copied</li>
+    <li>Never changes or deletes anything on the phone</li>
+  </ul>
+  <img src="screenshots/copying.png" width="2400" height="1560" alt="A copy in progress (sample pictures)">
+
+  <h2>Two ways to connect</h2>
+  <div class="cards">
+    <div class="card"><h3>Easy mode</h3><p>No setup. Choose “Transferring files” on the phone and tap Allow. A large library lists in about 22 s.</p></div>
+    <div class="card"><h3>Fast mode</h3><p>Turn on USB debugging, and the same library lists in about 2 s.</p></div>
+  </div>
+  <p class="small">Measured on a Galaxy S24 with about 6,000 files. Copy speed was 33–43 MB/s over a USB 2.0 connection.</p>
+
+  <h2>Install</h2>
+  <ol>
+    <li>Open the DMG and drag Phone-O-Mac to Applications.</li>
+    <li>Open it once. The app is not notarized by Apple, so macOS blocks it. Click Done.</li>
+    <li>On macOS 15 or later, go to System Settings → Privacy &amp; Security and click “Open Anyway”.
+        On older versions, Control-click the app and choose Open.</li>
+  </ol>
+  <p class="small">Tested with a Samsung Galaxy S24 on an Apple Silicon Mac. Other phones and Intel Macs are untested.
+    Screenshots use sample pictures.</p>
+  <p><a href="https://github.com/satvik2131/phone-o-mac">Source code on GitHub</a></p>
+</main>
+</body>
+</html>
