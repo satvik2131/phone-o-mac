@@ -9,6 +9,7 @@
 <meta property="og:description" content="Copy photos and videos from an Android phone to a Mac over USB. Free and open source.">
 <meta property="og:image" content="https://satvik2131.github.io/phone-o-mac/screenshots/browse.png">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 <style>
   :root { color-scheme: light dark; --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --panel:#f5f5f7; --line:#d2d2d7; --accent:#0071e3; }
   @media (prefers-color-scheme: dark) { :root { --bg:#161617; --fg:#f5f5f7; --muted:#a1a1a6; --panel:#232325; --line:#3a3a3c; --accent:#2997ff; } }
@@ -22,6 +23,7 @@
   .button { display:inline-block; background:var(--accent); color:#fff; font-weight:600; text-decoration:none; padding:12px 22px; border-radius:10px; }
   .small { font-size:14px; color:var(--muted); }
   img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:12px; margin-top:28px; }
+  img.logo { width:96px; height:96px; border:0; border-radius:0; margin:0 0 16px; }
   .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
   .card h3 { margin:0 0 6px; font-size:17px; }
@@ -30,6 +32,7 @@
 </head>
 <body>
 <main>
+  <img class="logo" src="logo.svg" width="96" height="96" alt="">
   <h1>Phone-O-Mac</h1>
   <p class="lead">Copy photos and videos from your Android phone to your Mac over USB.</p>
   <a class="button" href="https://github.com/satvik2131/phone-o-mac/releases/latest/download/Phone-O-Mac-1.0.0.dmg">Download for Mac</a>

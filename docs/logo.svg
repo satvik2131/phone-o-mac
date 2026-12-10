@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Phone-O-Mac logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#33a8ff"/>
+      <stop offset="1" stop-color="#005cd9"/>
+    </linearGradient>
+    <clipPath id="screen"><rect x="248" y="224" width="608" height="396" rx="30"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+  <!-- the Mac, showing a photo -->
+  <g clip-path="url(#screen)">
+    <circle cx="700" cy="346" r="54" fill="#ffd166"/>
+    <path d="M248 620 L480 380 L610 515 L700 432 L856 590 L856 620 Z" fill="#fff"/>
+  </g>
+  <rect x="226" y="202" width="652" height="440" rx="52" fill="none" stroke="#fff" stroke-width="44"/>
+  <path d="M190 736 H914" stroke="#fff" stroke-width="56" stroke-linecap="round"/>
+  <!-- the phone, sending to it -->
+  <rect x="112" y="408" width="300" height="480" rx="70" fill="#fff" stroke="#0a6fe4" stroke-width="34"/>
+  <path d="M185 648 H335 M272 582 L338 648 L272 714" fill="none" stroke="#0066df" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

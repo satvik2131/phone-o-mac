@@ -1,4 +1,6 @@
-# Phone-O-Mac
+<p align="center"><img src="docs/logo.png" width="128" height="128" alt="Phone-O-Mac logo"></p>
+
+<h1 align="center">Phone-O-Mac</h1>
 
 Copy photos and videos from an Android phone to a Mac over USB. Pick what you want from a thumbnail
 grid, copy it, and skip whatever you already have.
