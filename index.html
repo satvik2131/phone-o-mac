@@ -546,6 +546,8 @@ function setSource(next) {
   }
 }
 
+const placesKey = (places) => JSON.stringify([places.drives.map((d) => d.path), places.folders.map((d) => d.path)]);
+
 async function loadPlaces() {
   drive.path = null;
   const mine = ++drive.request;
@@ -553,6 +555,7 @@ async function loadPlaces() {
   try {
     const places = await api("/api/drive/places");
     if (mine !== drive.request) return;
+    drive.placesKey = placesKey(places);
     renderPlaces(places);
   } catch (e) {
     driveNotice("Could not list the drives: " + e.message);
@@ -594,6 +597,18 @@ function renderPlaces(places) {
   parts.push(heading("This Mac"), grid(places.folders.map((p) => placeCard(p, false))));
   $("dContent").replaceChildren(...parts);
 }
+
+// A drive often finishes mounting a few seconds after it is plugged in, so keep the list up to date.
+setInterval(async () => {
+  if (source !== "drive" || drive.path !== null || !$("viewer").hidden || document.hidden) return;
+  const mine = drive.request;
+  try {
+    const places = await api("/api/drive/places");
+    if (mine !== drive.request || drive.path !== null || source !== "drive") return;
+    const key = placesKey(places);
+    if (key !== drive.placesKey) { drive.placesKey = key; renderPlaces(places); }
+  } catch {}
+}, 2000);
 
 async function openFolder(path) {
   const mine = ++drive.request;
