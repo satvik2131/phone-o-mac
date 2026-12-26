@@ -495,6 +495,13 @@ func handle(path: String, body: [String: Any]) throws -> Any {
         }
         DispatchQueue.main.async { NSWorkspace.shared.open(folder) }
         return ["ok": true]
+    case "/api/drive/settings":  // opens the macOS page where Files and Folders access is granted
+        DispatchQueue.main.async {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders") {
+                NSWorkspace.shared.open(url)
+            }
+        }
+        return ["ok": true]
     case "/api/terms":
         DispatchQueue.main.async { NSWorkspace.shared.open(URL(string: termsURL)!) }
         return ["ok": true]

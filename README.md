@@ -13,9 +13,11 @@ macOS cannot browse Android phones on its own. Phone-O-Mac is a small native app
 
 ## Features
 
-- Thumbnails grouped by month, with filters for photos, videos and folders
+- A Mac-style sidebar: your phone and its folders, plug-in drives, and your Mac's folders, all in one place
+- Thumbnails grouped by month, with filters for photos and videos, sorting, and "Hide copied"
 - Select one, a shift-click range, a month, or everything shown
-- Progress, speed and time left; cancel at any point
+- A floating copy bar: how many you picked and how big, where they go, then progress, speed and time left, and a
+  summary when it is done. Cancel at any point
 - Running a copy again skips files that are already there
 - Never changes or deletes anything on the phone
 - **Drives & folders:** browse an external hard drive, or any folder on your Mac, with folders, thumbnails and
@@ -23,15 +25,20 @@ macOS cannot browse Android phones on its own. Phone-O-Mac is a small native app
   Read-only; it never changes your files
 - No external libraries; built for Apple Silicon and Intel (macOS 11 or later)
 
-![Browsing a hard drive: folders and thumbnails](docs/screenshots/drive-folder.png)
+![Copying with live progress (sample pictures)](docs/screenshots/copying.png)
 
 ## Drives & folders
 
-Press **Drives & folders** at the top to browse a plugged-in hard drive, or your Pictures, Movies and other folders.
+Pick a drive or a folder in the sidebar to browse a plugged-in hard drive, or your Pictures, Movies and other folders.
+The list updates by itself when you plug a drive in or out.
+
+![Browsing a hard drive: folders and thumbnails](docs/screenshots/drive-folder.png)
 
 - Folders, photos, videos and other files, with a filter (everything, photos, videos) and sorting (name, newest, largest)
-- Click a photo or video to open it. **Next** and **Previous** (or the ← and → keys) move through the folder, and
-  videos start playing straight away. Tick "Play next automatically" to go on by itself when a video ends
+- Click a photo or video to open it. **Next** and **Previous** (or the ← and → keys) move through the folder, a strip of
+  thumbnails shows what is next, and videos start playing straight away
+- **Play all** opens the first item. "Play next automatically" goes on by itself: after a video ends, or after 4 seconds
+  on a photo
 - Formats the app cannot show (for example MKV or RAW photos) say so, with a button to open them in the app your Mac
   uses for them
 - macOS may ask for permission the first time you open a drive or a folder such as Pictures. If it did not, allow

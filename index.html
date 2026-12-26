@@ -5,184 +5,283 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phone-O-Mac</title>
 <style>
-  :root { color-scheme: light dark; --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --panel:#f5f5f7; --line:#d2d2d7; --accent:#0071e3; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#161617; --fg:#f5f5f7; --muted:#a1a1a6; --panel:#232325; --line:#3a3a3c; --accent:#2997ff; } }
-  * { box-sizing: border-box; }
-  [hidden] { display:none !important; }
-  body { margin:0; font:14px/1.4 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg); padding-bottom:110px; }
-  header { position:sticky; top:0; z-index:2; background:var(--panel); border-bottom:1px solid var(--line); padding:10px 16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  footer { position:fixed; bottom:0; left:0; right:0; background:var(--panel); border-top:1px solid var(--line); padding:10px 16px; }
-  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  button, select, input[type=text] { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:5px 10px; }
+  :root { color-scheme: light dark; --bg:#fff; --side:#f2f2f5; --card:#fff; --fg:#1d1d1f; --muted:#6e6e73; --line:#e2e2e8; --accent:#0a6cff; --accent-soft:#e6f0ff; --ok:#1d8a45; --ok-soft:#e3f5ea; --bad:#c0392b; --shadow:0 10px 30px rgba(0,0,0,.16); --chip:#e9e9ee; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#18181a; --side:#202023; --card:#26262a; --fg:#f5f5f7; --muted:#a1a1a6; --line:#34343a; --accent:#3d8bff; --accent-soft:#1c2c47; --ok:#42c06f; --ok-soft:#173424; --bad:#ff6b5e; --shadow:0 10px 30px rgba(0,0,0,.5); --chip:#323237; } }
+  * { box-sizing:border-box; }
+  [hidden], .hide { display:none !important; }
+  html, body { height:100%; }
+  body { margin:0; font:14px/1.4 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg); overflow:hidden; }
+  button, select, input { font:inherit; color:inherit; }
   button { cursor:pointer; }
-  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
-  button:disabled { opacity:.45; cursor:default; }
-  .muted { color:var(--muted); }
   .grow { flex:1; }
-  .switch { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-  .switch button { border:0; border-radius:0; text-align:left; line-height:1.25; }
-  .switch button small { display:block; font-size:11px; opacity:.75; }
-  .switch button.on { background:var(--accent); color:#fff; }
-  .switch button.on:disabled { opacity:.7; }
-  #notice { margin:16px; padding:14px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
-  #notice:empty { display:none; }
-  h2 { font-size:15px; margin:18px 16px 8px; display:flex; gap:10px; align-items:center; }
-  h2 button { font-size:12px; font-weight:400; padding:2px 8px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:4px; padding:0 16px; }
-  .tile { position:relative; aspect-ratio:1; background:var(--panel); border-radius:6px; overflow:hidden; cursor:pointer; user-select:none; border:3px solid transparent; }
-  .tile img { width:100%; height:100%; object-fit:cover; display:block; }
-  .tile img:not([src]) { visibility:hidden; }
-  .tile .label { position:absolute; left:0; right:0; bottom:0; padding:2px 5px; font-size:11px; color:#fff; background:rgba(0,0,0,.55); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .tile.selected { border-color:var(--accent); }
-  .tile.selected::after { content:"✓"; position:absolute; top:5px; right:5px; width:22px; height:22px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font-weight:700; }
-  .tile.done::before { content:"copied"; position:absolute; top:5px; left:5px; z-index:1; font-size:10px; padding:1px 5px; border-radius:4px; background:#1d8a45; color:#fff; }
-  progress { width:100%; height:8px; accent-color:var(--accent); }
-  #more { height:1px; }
+  .muted { color:var(--muted); }
 
-  .bar { display:contents; }
-  .hide { display:none !important; }
-  body.drive { padding-bottom:24px; }
-  nav#crumbs { flex:1; min-width:200px; display:flex; flex-wrap:wrap; gap:2px; align-items:center; }
-  nav#crumbs button { border:0; background:none; padding:2px 6px; border-radius:5px; color:var(--accent); }
-  nav#crumbs button:hover { background:var(--bg); }
-  nav#crumbs span.here { padding:2px 6px; font-weight:600; }
-  nav#crumbs i { color:var(--muted); font-style:normal; }
-  #driveView h2 { margin-top:22px; }
-  #driveView .count { font-weight:400; color:var(--muted); font-size:13px; }
-  .places { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; padding:0 16px; }
-  .place { text-align:left; padding:12px 14px; border-radius:10px; background:var(--panel); border:1px solid var(--line); display:flex; flex-direction:column; gap:3px; }
-  .place:hover { border-color:var(--accent); }
-  .place strong { font-size:15px; }
-  .place small { color:var(--muted); font-size:12px; }
-  .place progress { height:6px; margin-top:4px; }
-  .folders { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:6px; padding:0 16px; }
-  .folder { display:flex; gap:8px; align-items:center; padding:8px 10px; border-radius:8px; background:var(--panel); border:1px solid var(--line); cursor:pointer; user-select:none; overflow:hidden; }
-  .folder:hover { border-color:var(--accent); }
-  .folder span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #app { display:grid; grid-template-columns:236px minmax(0,1fr); grid-template-rows:minmax(0,1fr); height:100vh; }
+  @media (max-width: 860px) { #app { grid-template-columns:196px minmax(0,1fr); } }
+
+  /* sidebar */
+  aside { background:var(--side); border-right:1px solid var(--line); padding:14px 12px; display:flex; flex-direction:column; gap:2px; overflow:auto; }
+  .brand { display:flex; align-items:center; gap:9px; padding:2px 6px 12px; font-weight:700; font-size:15px; }
+  .brand svg { width:26px; height:26px; flex:none; }
+  .device { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:4px; }
+  .device .top { display:flex; align-items:center; gap:8px; font-weight:600; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); flex:none; }
+  .dot.ok { background:var(--ok); } .dot.bad { background:var(--bad); }
+  .device small { color:var(--muted); display:block; margin-top:2px; }
+  .seg { display:grid; grid-template-columns:1fr 1fr; background:var(--chip); border-radius:8px; padding:2px; margin-top:9px; }
+  .seg button { border:0; background:none; border-radius:6px; padding:4px 6px; font-size:12px; }
+  .seg button.on { background:var(--card); box-shadow:0 1px 3px rgba(0,0,0,.2); font-weight:600; }
+  .hint { font-size:11.5px; color:var(--muted); margin-top:6px; line-height:1.35; }
+  .sec { font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); padding:12px 8px 4px; }
+  .navi { display:flex; align-items:center; gap:9px; padding:6px 8px; border-radius:8px; border:0; background:none; text-align:left; width:100%; }
+  .navi:hover { background:rgba(128,128,140,.15); }
+  .navi.on { background:var(--accent); color:#fff; }
+  .navi .ic { width:20px; text-align:center; flex:none; }
+  .navi .nm { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .navi .cnt { font-size:12px; opacity:.65; flex:none; }
+
+  /* column with toolbar, content, floating bar */
+  #col { display:flex; flex-direction:column; min-width:0; min-height:0; position:relative; }
+  .toolbar { display:flex; align-items:center; gap:10px; padding:12px 20px; border-bottom:1px solid var(--line); min-height:62px; flex-wrap:wrap; }
+  .toolbar h1 { font-size:17px; margin:0; }
+  .toolbar .sub { color:var(--muted); font-size:12.5px; }
+  .tools { display:contents; }
+  .pill { display:inline-flex; background:var(--chip); border-radius:8px; padding:2px; }
+  .pill button { border:0; background:none; border-radius:6px; padding:4px 11px; }
+  .pill button.on { background:var(--card); box-shadow:0 1px 3px rgba(0,0,0,.2); font-weight:600; }
+  .btn { border:1px solid var(--line); background:var(--card); border-radius:8px; padding:5px 12px; }
+  .btn:hover { border-color:var(--accent); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .btn.ghost { border-color:transparent; background:none; color:var(--accent); padding:3px 8px; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn:disabled:hover { border-color:var(--line); }
+  select.btn { padding-right:6px; }
+  .tog { display:inline-flex; align-items:center; gap:7px; cursor:pointer; user-select:none; }
+  .tog input { display:none; }
+  .tog i { width:30px; height:18px; border-radius:9px; background:var(--chip); position:relative; transition:.15s; flex:none; }
+  .tog i::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.3); transition:.15s; }
+  .tog input:checked + i { background:var(--accent); }
+  .tog input:checked + i::after { left:14px; }
+
+  #scroller { flex:1; min-height:0; overflow:auto; padding:6px 20px 130px; }
+  .month { position:sticky; top:0; z-index:3; background:var(--bg); display:flex; align-items:center; gap:10px; padding:14px 0 8px; font-weight:700; font-size:15px; }
+  .month small { font-weight:400; color:var(--muted); font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(138px, 1fr)); gap:6px; }
+  .tile { position:relative; aspect-ratio:1; border-radius:10px; overflow:hidden; cursor:pointer; background:var(--chip); user-select:none; }
+  .tile img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .15s; }
+  .tile img:not([src]) { visibility:hidden; }
+  .tile:hover img { transform:scale(1.04); }
+  .tile .chk { position:absolute; top:7px; left:7px; width:22px; height:22px; border-radius:50%; border:2px solid #fff; background:rgba(0,0,0,.25); opacity:0; display:grid; place-items:center; color:#fff; font-size:13px; font-weight:800; }
+  .tile:hover .chk { opacity:1; }
+  .tile.selected { outline:3px solid var(--accent); outline-offset:-3px; }
+  .tile.selected img { transform:scale(.92); border-radius:6px; }
+  .tile.selected .chk { opacity:1; background:var(--accent); border-color:var(--accent); }
+  .tile .dur { position:absolute; right:6px; bottom:6px; background:rgba(0,0,0,.65); color:#fff; font-size:11px; padding:1px 6px; border-radius:5px; }
+  .tile .got { position:absolute; right:6px; top:6px; width:20px; height:20px; border-radius:50%; background:var(--ok); color:#fff; font-size:12px; display:none; place-items:center; box-shadow:0 1px 3px rgba(0,0,0,.4); }
+  .tile.done .got { display:grid; }
+  .tile.done img { opacity:.55; }
+  .tile .label { position:absolute; left:0; right:0; bottom:0; padding:14px 7px 4px; font-size:11px; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.7)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; transition:opacity .15s; }
+  .tile:hover .label { opacity:1; }
   .tile .ph { position:absolute; inset:0; display:none; place-items:center; font-size:34px; opacity:.5; }
   .tile.nothumb .ph { display:grid; }
-  .tile .play { position:absolute; top:5px; left:5px; font-size:11px; padding:1px 6px; border-radius:4px; background:rgba(0,0,0,.6); color:#fff; }
-  .files { margin:0 16px; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-  .file { display:grid; grid-template-columns:1fr 90px 130px; gap:10px; padding:6px 12px; border-top:1px solid var(--line); cursor:pointer; }
+  #more, #dMore { height:1px; }
+
+  /* floating copy bar */
+  .float { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); width:min(780px, calc(100% - 40px)); background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:12px 14px; z-index:6; }
+  .float .row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .float .big { font-weight:700; font-size:15px; }
+  .float .sm { color:var(--muted); font-size:12.5px; }
+  .dest { display:flex; align-items:center; gap:6px; background:var(--chip); border-radius:9px; padding:3px 6px 3px 10px; min-width:0; }
+  .dest input { background:none; border:0; outline:0; width:210px; text-overflow:ellipsis; padding:3px 0; }
+  .float.done { border-color:var(--ok); }
+  .okmark { width:34px; height:34px; border-radius:50%; background:var(--ok-soft); color:var(--ok); display:grid; place-items:center; font-size:18px; font-weight:800; flex:none; }
+  .okmark.warn { background:rgba(200,120,0,.18); color:#b25e00; }
+  .meter { height:8px; background:var(--chip); border-radius:5px; overflow:hidden; margin:8px 0 4px; }
+  .meter i { display:block; height:100%; width:0; background:var(--accent); border-radius:5px; transition:width .3s; }
+  .legend { display:flex; justify-content:space-between; gap:10px; color:var(--muted); font-size:12.5px; }
+  #dnErrors { color:var(--bad); font-size:12px; margin-top:6px; width:100%; }
+
+  /* empty and message states */
+  .empty { display:grid; place-items:center; text-align:center; padding:56px 24px; }
+  .empty .art { font-size:56px; line-height:1.1; }
+  .empty h2 { margin:10px 0 6px; font-size:20px; }
+  .empty p { color:var(--muted); max-width:460px; margin:0 auto 14px; white-space:pre-line; }
+  .steps { text-align:left; background:var(--side); border-radius:12px; padding:12px 16px 12px 34px; max-width:460px; margin:0 auto 16px; }
+  .steps li { margin:4px 0; }
+  .actions { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+
+  /* drives */
+  h3 { font-size:12.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:20px 0 10px; display:flex; gap:8px; align-items:baseline; }
+  h3 .count { text-transform:none; letter-spacing:0; font-weight:400; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px; margin-bottom:8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; text-align:left; }
+  .card:hover { border-color:var(--accent); }
+  .card .r { display:flex; gap:12px; align-items:center; }
+  .card .ico { font-size:30px; }
+  .card b { font-size:15px; }
+  .card .badge { margin-left:auto; font-size:11px; padding:1px 8px; border-radius:99px; background:var(--chip); color:var(--muted); white-space:nowrap; }
+  .card .meta { color:var(--muted); font-size:12.5px; }
+  .usage { height:4px; background:var(--chip); border-radius:3px; margin:12px 0 6px; overflow:hidden; }
+  .usage i { display:block; height:100%; background:var(--accent); }
+  .crumbs { display:flex; align-items:center; gap:2px; background:var(--chip); border-radius:9px; padding:3px 6px; min-width:0; flex-wrap:wrap; }
+  .crumbs button { border:0; background:none; padding:2px 7px; border-radius:6px; }
+  .crumbs button:hover { background:var(--card); }
+  .crumbs b { padding:2px 7px; }
+  .crumbs i { opacity:.4; font-style:normal; }
+  .folders { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:8px; margin-bottom:6px; }
+  .folder { display:flex; align-items:center; gap:10px; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card); cursor:pointer; user-select:none; min-width:0; }
+  .folder:hover { border-color:var(--accent); }
+  .folder .nm { min-width:0; }
+  .folder .nm span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .folder small { color:var(--muted); font-size:11.5px; }
+  .banner { display:flex; gap:12px; align-items:center; background:var(--accent-soft); border-radius:12px; padding:10px 14px; margin:12px 0 4px; }
+  .files { border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .file { display:grid; grid-template-columns:1fr 90px 130px; gap:10px; padding:7px 12px; border-top:1px solid var(--line); cursor:pointer; }
   .file:first-child { border-top:0; }
-  .file:hover { background:var(--panel); }
+  .file:hover { background:var(--side); }
   .file span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .file span + span { color:var(--muted); text-align:right; }
-  #dSummary { margin:12px 16px 0; }
 
-  #viewer { position:fixed; inset:0; z-index:20; background:#000; color:#fff; display:flex; flex-direction:column; outline:none; }
-  #viewer .vbar { display:flex; gap:10px; align-items:center; padding:10px 16px; background:rgba(255,255,255,.08); }
-  #viewer .vbar button, #viewer .vbar label { color:#fff; }
-  #viewer .vbar button { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.25); }
-  #vname { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #vinfo { color:#bbb; font-size:13px; white-space:nowrap; }
-  #vstage { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); place-items:center; padding:0 80px 16px; position:relative; }
-  #vstage img, #vstage video { max-width:100%; max-height:100%; object-fit:contain; border-radius:4px; }
+  /* viewer */
+  #viewer { position:fixed; inset:0; z-index:20; background:#0c0c0d; color:#fff; display:grid; grid-template-rows:auto minmax(0,1fr) auto; outline:none; }
+  .vtop { display:flex; align-items:center; gap:12px; padding:12px 18px; flex-wrap:wrap; }
+  .vtop .t { font-weight:600; max-width:46vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .vtop .c { color:#aaa; font-size:13px; }
+  .vtop .btn { background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.18); color:#fff; }
+  .vtop .tog i { background:rgba(255,255,255,.22); }
+  #vstage { min-height:0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); place-items:center; padding:0 90px 8px; }
+  #vstage img, #vstage video { max-width:100%; max-height:100%; object-fit:contain; border-radius:6px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
   #vstage .problem { max-width:520px; text-align:center; color:#ddd; line-height:1.5; }
-  #viewer .nav { position:absolute; top:50%; transform:translateY(-50%); width:52px; height:52px; border-radius:50%; font-size:30px; line-height:1; padding:0 0 4px; color:#fff; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3); }
-  #viewer .nav:disabled { opacity:.2; }
-  #vprev { left:14px; }
-  #vnext { right:14px; }
+  .arrow { position:absolute; top:50%; transform:translateY(-50%); width:50px; height:50px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.12); color:#fff; font-size:26px; line-height:1; padding:0 0 4px; }
+  .arrow:disabled { opacity:.2; cursor:default; }
+  #vprev { left:20px; } #vnext { right:20px; }
+  #film { display:flex; gap:6px; justify-content:center; padding:8px 18px 6px; min-height:72px; }
+  #film img { width:58px; height:58px; object-fit:cover; border-radius:7px; opacity:.5; cursor:pointer; background:#2a2a2e; }
+  #film img.on { opacity:1; outline:2px solid #fff; outline-offset:1px; }
+  .keys { text-align:center; color:#8b8b92; font-size:12px; padding:0 0 12px; }
+  kbd { background:#26262a; border:1px solid #3a3a40; border-radius:5px; padding:0 6px; font:11px ui-monospace, monospace; color:#ddd; }
 </style>
 </head>
 <body>
-<header>
-  <strong>Phone-O-Mac</strong>
-  <span class="switch" id="sources" hidden>
-    <button data-source="phone">📱 Phone</button>
-    <button data-source="drive">💽 Drives &amp; folders</button>
-  </span>
-  <span class="bar" id="phoneBar">
-  <span class="switch" id="modes" hidden>
-    <button data-mode="fast">⚡ Fast mode · loads faster<small>Needs USB debugging</small></button>
-    <button data-mode="easy">Easy mode · loads slower<small>No setup · “Transferring files”</small></button>
-  </span>
-  <select id="type">
-    <option value="all">Photos and videos</option>
-    <option value="photo">Photos only</option>
-    <option value="video">Videos only</option>
-  </select>
-  <select id="folder"></select>
-  <label><input type="checkbox" id="hideDone" checked> Hide already copied</label>
-  <button id="selectAll">Select all shown</button>
-  <button id="clear">Clear</button>
-  <span class="grow"></span>
-  <span class="muted" id="scanInfo"></span>
-  <button id="rescan">Rescan</button>
-  </span>
-  <span class="bar hide" id="driveBar">
-    <button id="dUp" title="Up one folder">↑</button>
-    <nav id="crumbs"></nav>
-    <span class="bar" id="dFilters">
-    <select id="dType">
-      <option value="all">Everything</option>
-      <option value="media">Photos and videos</option>
-      <option value="photo">Photos only</option>
-      <option value="video">Videos only</option>
-    </select>
-    <select id="dSort">
-      <option value="name">Name</option>
-      <option value="date">Newest first</option>
-      <option value="size">Largest first</option>
-    </select>
-    <label><input type="checkbox" id="dHidden"> Show hidden</label>
-    </span>
-    <button id="dRefresh">Refresh</button>
-  </span>
-</header>
+<div id="app">
+<aside>
+  <div class="brand"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#0a6cff"/><rect x="11" y="14" width="17" height="30" rx="4" fill="#fff"/><rect x="33" y="22" width="22" height="16" rx="3" fill="#fff" opacity=".9"/><path d="M29 29h6" stroke="#fff" stroke-width="3"/></svg>Phone-O-Mac</div>
+  <div class="device">
+    <div class="top"><span class="dot" id="devDot"></span><span id="devTitle">Looking for your phone…</span></div>
+    <small id="devSub"></small>
+    <div class="seg" id="modes" hidden>
+      <button data-mode="fast" title="Loads faster. Needs USB debugging.">⚡ Fast</button>
+      <button data-mode="easy" title="Loads slower. No setup: choose “Transferring files”.">Easy</button>
+    </div>
+    <div class="hint" id="modeHint" hidden></div>
+  </div>
+  <nav id="nav"></nav>
+</aside>
 
-<main id="driveView" class="hide">
-  <div id="dNotice" class="muted" style="margin:16px"></div>
-  <div id="dContent"></div>
-  <div id="dMore"></div>
-</main>
-
-<div id="phoneView">
-<div id="notice">Looking for your phone…</div>
-<main id="gallery"></main>
-<div id="more"></div>
-
-<footer>
-  <div class="row">
-    <span id="summary">Nothing selected</span>
+<section id="col">
+  <div class="toolbar" id="phoneBar">
+    <div><h1 id="pTitle">Phone</h1><div class="sub" id="pSub"></div></div>
     <span class="grow"></span>
-    <span class="muted">Copy to</span>
-    <input type="text" id="dest" size="28" value="__DEST__">
-    <button id="choose" hidden>Choose…</button>
-    <button id="reveal">Open folder</button>
-    <button id="cancel" hidden>Cancel</button>
-    <button id="copy" class="primary" disabled>Copy</button>
+    <span class="tools" id="pTools" hidden>
+      <span class="pill" id="typePill">
+        <button data-type="all" class="on">All</button><button data-type="photo">Photos</button><button data-type="video">Videos</button>
+      </span>
+      <select id="sort" class="btn" title="Sort order">
+        <option value="new">Newest first</option>
+        <option value="old">Oldest first</option>
+      </select>
+      <label class="tog"><input type="checkbox" id="hideDone" checked><i></i>Hide copied</label>
+      <button class="btn" id="selectAll">Select all</button>
+      <button class="btn" id="rescan">Rescan</button>
+    </span>
   </div>
-  <div id="progressBox" hidden>
-    <progress id="bar" max="1" value="0"></progress>
-    <div class="muted" id="progressText"></div>
+  <div class="toolbar hide" id="driveBar">
+    <button class="btn" id="dUp" title="Up one folder">↑</button>
+    <nav class="crumbs" id="crumbs"></nav>
+    <span class="grow"></span>
+    <span class="tools" id="dFilters">
+      <select id="dType" class="btn" title="What to show">
+        <option value="all">Everything</option>
+        <option value="media">Photos and videos</option>
+        <option value="photo">Photos only</option>
+        <option value="video">Videos only</option>
+      </select>
+      <select id="dSort" class="btn" title="Sort order">
+        <option value="name">Name</option>
+        <option value="date">Newest first</option>
+        <option value="size">Largest first</option>
+      </select>
+      <label class="tog"><input type="checkbox" id="dHidden"><i></i>Show hidden</label>
+      <button class="btn primary" id="dPlay" title="Open the first item; Next and Previous go through the folder">▶ Play all</button>
+    </span>
+    <button class="btn" id="dRefresh">Refresh</button>
   </div>
-</footer>
+
+  <div id="scroller">
+    <div id="phoneView">
+      <div id="notice"></div>
+      <main id="gallery"></main>
+      <div id="more"></div>
+    </div>
+    <div id="driveView" class="hide">
+      <div id="dNotice"></div>
+      <div id="dContent"></div>
+      <div id="dMore"></div>
+    </div>
+  </div>
+
+  <div class="float" id="copyBar" hidden>
+    <div class="row" id="cbSelect" hidden>
+      <div><div class="big" id="summary">Nothing selected</div><div class="sm" id="summarySub"></div></div>
+      <span class="grow"></span>
+      <div class="dest" title="Where the copies go">📁 <input type="text" id="dest" value="__DEST__" spellcheck="false">
+        <button class="btn ghost" id="choose" hidden>Change</button></div>
+      <button class="btn" id="clear">Clear</button>
+      <button class="btn primary" id="copy" disabled>Copy</button>
+    </div>
+    <div id="cbCopy" hidden>
+      <div class="row"><div><span class="big" id="cpTitle"></span> <span class="sm" id="cpFile"></span></div><span class="grow"></span>
+        <button class="btn" id="cancel">Cancel</button></div>
+      <div class="meter"><i id="meter"></i></div>
+      <div class="legend"><span id="cpLeft"></span><span id="cpRight"></span></div>
+    </div>
+    <div class="row" id="cbDone" hidden>
+      <div class="okmark" id="dnIcon">✓</div>
+      <div><div class="big" id="dnTitle"></div><div class="sm" id="dnText"></div></div>
+      <span class="grow"></span>
+      <button class="btn" id="reveal">Show in Finder</button>
+      <button class="btn primary" id="dnClose">Done</button>
+      <div id="dnErrors" hidden></div>
+    </div>
+  </div>
+</section>
 </div>
 
 <div id="viewer" tabindex="-1" hidden>
-  <div class="vbar">
-    <span id="vname"></span>
-    <span id="vinfo"></span>
+  <div class="vtop">
+    <button class="btn" id="vclose" title="Close (Esc)">✕ Close</button>
+    <div><div class="t" id="vname"></div><div class="c" id="vinfo"></div></div>
     <span class="grow"></span>
-    <label><input type="checkbox" id="vauto"> Play next automatically</label>
-    <button id="vopen">Open in default app</button>
-    <button id="vreveal">Show in Finder</button>
-    <button id="vclose" title="Close (Esc)">✕</button>
+    <label class="tog" title="Go on to the next one by itself: after a video ends, or after 4 seconds on a photo"><input type="checkbox" id="vauto"><i></i>Play next automatically</label>
+    <button class="btn" id="vreveal">Show in Finder</button>
+    <button class="btn" id="vopen">Open in default app</button>
   </div>
   <div id="vstage"></div>
-  <button class="nav" id="vprev" title="Previous (←)">‹</button>
-  <button class="nav" id="vnext" title="Next (→)">›</button>
+  <button class="arrow" id="vprev" title="Previous (←)">‹</button>
+  <button class="arrow" id="vnext" title="Next (→)">›</button>
+  <div><div id="film"></div>
+    <div class="keys"><kbd>←</kbd> <kbd>→</kbd> previous / next &nbsp;·&nbsp; <kbd>Space</kbd> play / pause &nbsp;·&nbsp; <kbd>Esc</kbd> close</div></div>
 </div>
 
 <script>
 const TOKEN = "__TOKEN__";
 const PAGE = 400;
 const $ = (id) => document.getElementById(id);
-let files = [], shown = [], rendered = 0, lastIndex = null, copying = false;
-const selected = new Set();
-
 const native = window.webkit?.messageHandlers?.api;
+let files = [], shown = [], rendered = 0, lastIndex = null, copying = false;
+let phoneFolder = "", typeFilter = "all", scanText = "", moreFolders = false;
+let source = "phone", generation = 0;  // switching modes or views abandons the previous wait
+const selected = new Set();
 
 async function api(path, body) {
   if (native) return native.postMessage({ path, body: body || {} });
@@ -208,12 +307,48 @@ function clock(seconds) {
   return seconds < 60 ? seconds + "s" : Math.floor(seconds / 60) + "m " + (seconds % 60) + "s";
 }
 
-function notice(...lines) {
-  $("notice").replaceChildren(...lines.map((text) => {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div;
-  }));
+const make = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
+
+// A friendly full-page message: an icon, a title, some text, numbered steps and buttons.
+const shownMessage = {};
+function showEmpty(host, o) {
+  if (!o) { host.replaceChildren(); shownMessage[host.id] = ""; return; }
+  const key = JSON.stringify([o.art, o.title, o.text, o.steps]);
+  if (shownMessage[host.id] === key) return;  // waiting loops re-send the same message
+  shownMessage[host.id] = key;
+  const inner = make("div");
+  if (o.art) inner.append(make("div", "art", o.art));
+  inner.append(make("h2", "", o.title));
+  if (o.text) inner.append(make("p", "", o.text));
+  if (o.steps) {
+    const list = make("ol", "steps");
+    for (const step of o.steps) list.append(make("li", "", step));
+    inner.append(list);
+  }
+  if (o.buttons?.length) {
+    const row = make("div", "actions");
+    for (const b of o.buttons) {
+      const button = make("button", "btn" + (b.primary ? " primary" : b.ghost ? " ghost" : ""), b.label);
+      button.onclick = b.onclick;
+      row.append(button);
+    }
+    inner.append(row);
+  }
+  host.replaceChildren(make("div", "empty"));
+  host.firstChild.append(inner);
+}
+const notice = (title, ...lines) => showEmpty($("notice"), title ? { title, text: lines.join("\n") } : null);
+
+function setDevice(title, sub, state) {
+  $("devTitle").textContent = title;
+  $("devSub").textContent = sub;
+  $("devDot").className = "dot" + (state === "ok" ? " ok" : state === "bad" ? " bad" : "");
 }
 
 // Thumbnails: at most 4 requests at once, only for tiles near the screen.
@@ -236,24 +371,109 @@ const thumbs = new IntersectionObserver((entries) => {
     if (e.isIntersecting && !img.getAttribute("src")) queue.push(img);
   }
   pump();
-}, { rootMargin: "300px" });
+}, { root: $("scroller"), rootMargin: "300px" });
+
+// ---- Sidebar
+
+let places = null;
+const folderIcon = (name) => {
+  const n = name.toLowerCase();
+  return n.includes("camera") ? "📷" : n.includes("screenshot") ? "📱" : n.includes("whatsapp") ? "💬" :
+    n.includes("download") ? "⬇️" : n.includes("video") || n.includes("movie") ? "🎞" : "📁";
+};
+
+function navItem(icon, name, count, on, onclick) {
+  const button = make("button", "navi" + (on ? " on" : ""));
+  button.append(make("span", "ic", icon), make("span", "nm", name));
+  if (count) button.append(make("span", "cnt", count));
+  button.title = name;
+  button.onclick = onclick;
+  return button;
+}
+
+function renderNav() {
+  const parts = [make("div", "sec", "Phone")];
+  const onPhone = source === "phone";
+  parts.push(navItem("🖼", "All photos & videos", files.length ? files.length.toLocaleString() : "", onPhone && !phoneFolder, () => goPhone("")));
+  const counts = new Map();
+  for (const f of files) counts.set(f.folder, (counts.get(f.folder) || 0) + 1);
+  const list = [...counts].sort((a, b) => b[1] - a[1]);
+  const visible = moreFolders ? list : list.slice(0, 6);
+  for (const [name, n] of visible) {
+    parts.push(navItem(folderIcon(name), name.split("/").pop() || name, n.toLocaleString(), onPhone && phoneFolder === name, () => goPhone(name)));
+  }
+  if (list.length > 6) {
+    const more = navItem("", moreFolders ? "Show fewer" : `Show ${list.length - 6} more…`, "", false, () => { moreFolders = !moreFolders; renderNav(); });
+    more.style.color = "var(--accent)";
+    parts.push(more);
+  }
+  if (native) {
+    const here = source === "drive" ? drive.path : null;
+    const all = [...(places?.drives || []), ...(places?.folders || [])];
+    let best = null;
+    for (const p of all) {
+      if (here !== null && (here === p.path || here.startsWith(p.path + "/")) && (!best || p.path.length > best.path.length)) best = p;
+    }
+    parts.push(make("div", "sec", "Drives"));
+    for (const d of places?.drives || []) parts.push(navItem(d.external ? "💽" : "🗂", d.name, d.total ? fmt(d.total) : "", best === d, () => goFolder(d.path)));
+    parts.push(navItem("🗂", "All drives…", "", source === "drive" && drive.path === null, goPlaces));
+    parts.push(make("div", "sec", "This Mac"));
+    for (const p of places?.folders || []) parts.push(navItem(iconFor(p.name), p.name, "", best === p, () => goFolder(p.path)));
+  }
+  $("nav").replaceChildren(...parts);
+}
+const iconFor = (name) => ({ Home: "🏠", Pictures: "🌄", Movies: "🎞", Downloads: "⬇️", Desktop: "🖥", Documents: "📄", Music: "🎵" })[name] || "📁";
+
+function goPhone(folder) {
+  phoneFolder = folder;
+  if (source !== "phone") setSource("phone"); else applyFilters();
+}
+function goPlaces() {
+  if (source !== "drive") switchView("drive");
+  loadPlaces();
+}
+function goFolder(path) {
+  if (source !== "drive") switchView("drive");
+  openFolder(path);
+}
+
+// ---- Phone view
 
 const monthOf = (f) => new Date(f.date).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
+function updatePhoneHeader() {
+  const have = files.length > 0;
+  $("pTools").hidden = !have;
+  $("pTitle").textContent = have ? (phoneFolder ? phoneFolder.split("/").pop() || phoneFolder : "All photos & videos") : "Phone";
+  if (!have) { $("pSub").textContent = ""; return; }
+  const scope = files.filter((f) => !phoneFolder || f.folder === phoneFolder);
+  const done = scope.filter((f) => f.done).length;
+  $("pSub").textContent = `${plural(scope.length, "item")}${done ? ` · ${done.toLocaleString()} already copied` : ""}${scanText}`;
+}
+
 function applyFilters() {
-  const type = $("type").value, folder = $("folder").value, hide = $("hideDone").checked;
+  const hide = $("hideDone").checked, newest = $("sort").value === "new";
   shown = files.filter((f) =>
-    (type === "all" || (type === "video") === f.video) &&
-    (!folder || f.folder === folder) &&
+    (typeFilter === "all" || (typeFilter === "video") === f.video) &&
+    (!phoneFolder || f.folder === phoneFolder) &&
     !(hide && f.done));
+  shown.sort((a, b) => newest ? b.date - a.date : a.date - b.date);
   rendered = 0;
   lastIndex = null;
   thumbs.disconnect();
   queue.length = 0;
   $("gallery").replaceChildren();
   renderMore();
-  if (files.length && !shown.length) notice("Nothing matches these filters.");
-  else if (files.length) notice();
+  if (files.length && !shown.length) {
+    showEmpty($("notice"), {
+      art: "🔍", title: "Nothing to show",
+      text: hide && files.some((f) => f.done) ? "Everything that matches has already been copied. Turn off “Hide copied” to see it." : "Nothing matches these filters.",
+    });
+  } else if (files.length) {
+    notice();
+  }
+  updatePhoneHeader();
+  renderNav();
 }
 
 function renderMore() {
@@ -263,30 +483,26 @@ function renderMore() {
     const f = shown[i], month = monthOf(f);
     let grid = gallery.lastElementChild;
     if (!grid || grid.dataset.month !== month) {
-      const h = document.createElement("h2");
-      const button = document.createElement("button");
-      button.textContent = "Select month";
+      const h = make("div", "month", month);
+      h.append(make("small", "", plural(shown.filter((x) => monthOf(x) === month).length, "item")));
+      const button = make("button", "btn ghost", "Select month");
       button.onclick = () => {
         for (const x of shown) if (monthOf(x) === month) selected.add(x.id);
-        refreshSelection();
+        refreshSelection(true);
       };
-      h.append(month, button);
-      grid = document.createElement("div");
-      grid.className = "grid";
+      h.append(button);
+      grid = make("div", "grid");
       grid.dataset.month = month;
       gallery.append(h, grid);
     }
-    const tile = document.createElement("div");
-    tile.className = "tile" + (selected.has(f.id) ? " selected" : "") + (f.done ? " done" : "");
+    const tile = make("div", "tile" + (selected.has(f.id) ? " selected" : "") + (f.done ? " done" : ""));
     tile.dataset.id = f.id;
     tile.title = `${f.folder}/${f.name}\n${fmt(f.size)}\n${new Date(f.date).toLocaleString()}`;
-    const img = document.createElement("img");
+    const img = make("img");
     img.dataset.src = `/thumb?id=${f.id}&t=${TOKEN}`;
     img.alt = "";
-    const label = document.createElement("div");
-    label.className = "label";
-    label.textContent = (f.video ? "▶ " + fmt(f.size) + " · " : "") + f.name;
-    tile.append(img, label);
+    tile.append(img, make("div", "chk", "✓"), make("div", "got", "✓"), make("div", "label", f.name));
+    if (f.video) tile.append(make("div", "dur", "▶ " + fmt(f.size)));
     tile.onclick = (e) => toggle(i, e.shiftKey);
     grid.append(tile);
     thumbs.observe(img);
@@ -295,10 +511,8 @@ function renderMore() {
 }
 
 new IntersectionObserver((entries) => {
-  if (entries[0].isIntersecting && rendered < shown.length) {
-    renderMore();
-  }
-}, { rootMargin: "800px" }).observe($("more"));
+  if (entries[0].isIntersecting && rendered < shown.length) renderMore();
+}, { root: $("scroller"), rootMargin: "800px" }).observe($("more"));
 
 function toggle(index, range) {
   const on = !selected.has(shown[index].id);
@@ -308,126 +522,157 @@ function toggle(index, range) {
     if (on) selected.add(shown[i].id); else selected.delete(shown[i].id);
   }
   lastIndex = index;
-  refreshSelection();
+  refreshSelection(true);
 }
 
-function refreshSelection() {
-  for (const tile of document.querySelectorAll(".tile")) {
+function refreshSelection(byUser = false) {
+  for (const tile of document.querySelectorAll("#gallery .tile")) {
     tile.classList.toggle("selected", selected.has(Number(tile.dataset.id)));
   }
   const picked = files.filter((f) => selected.has(f.id));
   const bytes = picked.reduce((n, f) => n + f.size, 0);
-  $("summary").textContent = picked.length ? `${picked.length} selected · ${fmt(bytes)}` : "Nothing selected";
+  $("summary").textContent = picked.length ? `${picked.length.toLocaleString()} selected` : "Nothing selected";
+  const videos = picked.filter((f) => f.video).length;
+  $("summarySub").textContent = picked.length ? `about ${fmt(bytes)}${videos ? ` · ${plural(videos, "video")}` : ""}` : "";
   $("copy").disabled = copying || !picked.length;
+  $("copy").textContent = picked.length > 1 ? `Copy ${picked.length.toLocaleString()} items` : "Copy";
+  if (byUser && picked.length && copyUI === "done") copyUI = "idle";  // picking more replaces the old result
+  renderCopyBar();
 }
 
 async function loadFiles() {
   const mine = generation;
   $("rescan").disabled = true;
-  notice("Reading the file list from your phone…");
+  showEmpty($("notice"), { art: "⏳", title: "Reading your phone…", text: "This takes a few seconds." });
   const counter = native && setInterval(async () => {
     const { found } = await api("/api/scanned");
-    if (found && $("rescan").disabled) notice(`Reading the file list from your phone… ${found} found`);
+    if (found && $("rescan").disabled) showEmpty($("notice"), { art: "⏳", title: "Reading your phone…", text: `${found.toLocaleString()} found so far` });
   }, 700);
   try {
     const data = await api("/api/files?dest=" + encodeURIComponent($("dest").value));
     if (mine !== generation) return;
     files = data.files;
     for (const id of [...selected]) if (!files.some((f) => f.id === id)) selected.delete(id);
-    const folders = new Map();
-    for (const f of files) folders.set(f.folder, (folders.get(f.folder) || 0) + 1);
-    const current = $("folder").value;
-    $("folder").replaceChildren(
-      new Option("All folders", ""),
-      ...[...folders].sort((a, b) => b[1] - a[1]).map(([name, n]) => new Option(`${name} (${n})`, name)));
-    $("folder").value = folders.has(current) ? current : "";
-    $("scanInfo").textContent = `${files.length} files found in ${data.seconds.toFixed(1)}s`;
+    if (phoneFolder && !files.some((f) => f.folder === phoneFolder)) phoneFolder = "";
+    scanText = ` · found in ${data.seconds.toFixed(1)}s`;
+    setDevice("Phone connected", `${files.length.toLocaleString()} photos & videos`, "ok");
     applyFilters();
-    if (!files.length) notice("No photos or videos found on the phone.");
+    if (!files.length) showEmpty($("notice"), { art: "📭", title: "No photos or videos found", text: "There are no photos or videos on the phone." });
     refreshSelection();
   } catch (e) {
-    notice("Could not read the files: " + e.message, "Unlock the phone, then press Rescan.");
+    showEmpty($("notice"), {
+      art: "⚠️", title: "Could not read the files", text: `${e.message}\nUnlock the phone, then try again.`,
+      buttons: [{ label: "Try again", primary: true, onclick: loadFiles }],
+    });
   } finally {
     clearInterval(counter);
   }
   $("rescan").disabled = false;
 }
 
-let generation = 0;  // switching modes abandons the previous wait
-
 function showMode(mode) {
   for (const button of $("modes").children) button.classList.toggle("on", button.dataset.mode === mode);
+  $("modeHint").hidden = false;
+  $("modeHint").textContent = mode === "fast"
+    ? "Fast lists your files in about 2 seconds. Needs USB debugging."
+    : "Easy needs no setup, just “Transferring files”. Lists files slower.";
 }
+
+const browseInstead = native ? [{ label: "Browse drives instead", ghost: true, onclick: goPlaces }] : [];
+const checkAgain = { label: "Check again", primary: true, onclick: () => waitForPhone() };
 
 async function waitForPhone(mine = ++generation) {
   let s;
   try { s = await api("/api/status"); }
-  catch { notice("The Phone-O-Mac server is not running. Start it again, then reload this page."); return; }
+  catch { notice("The Phone-O-Mac server is not running", "Start it again, then reload this page."); return; }
   if (mine !== generation) return;
   if (s.mode) showMode(s.mode);
   if (s.state === "ready") {
+    setDevice("Phone connected", "Reading files…", "ok");
     await loadFiles();
     if (s.usbMbps && s.usbMbps <= 480) {
-      $("scanInfo").textContent += " · USB 2.0 cable or port: copying tops out near 40 MB/s";
+      scanText += " · USB 2.0 cable or port: copying tops out near 40 MB/s";
+      updatePhoneHeader();
     }
     return;
   }
   if (s.mode === "easy") {
     if (s.state === "locked") {
-      notice("Unlock your phone and tap “Allow” on the question about access to phone data.");
+      setDevice("Phone locked", "Allow access on the phone", "bad");
+      showEmpty($("notice"), { art: "🔓", title: "Unlock your phone", text: "Tap “Allow” on the question about access to phone data." });
     } else if (s.state === "busy") {
-      notice("The phone is connected but cannot be opened.",
-        "Choose “Transferring files” in the phone’s USB notification.",
-        "Close OpenMTP, MacDroid, Image Capture or Photos if they are open, then unplug and replug the cable.");
+      setDevice("Can’t open the phone", "Another app may be using it", "bad");
+      showEmpty($("notice"), {
+        art: "🔌", title: "The phone is connected but cannot be opened",
+        steps: ["Choose “Transferring files” in the phone’s USB notification.",
+          "Close OpenMTP, MacDroid, Image Capture or Photos if they are open.", "Unplug and replug the cable."],
+        buttons: [checkAgain, ...browseInstead],
+      });
     } else {
-      notice(
-        "Phone not found. No setup needed, just:",
-        "1. Plug in the cable and unlock the phone.",
-        "2. Pull down the notifications and tap the “USB” notification.",
-        "3. Choose “Transferring files”, then tap “Allow” if asked.");
+      setDevice("No phone", "Plug in with a USB cable", "bad");
+      showEmpty($("notice"), {
+        art: "🔌📱", title: "Plug in your phone", text: "No setup needed.",
+        steps: ["Plug in the cable and unlock the phone.", "Pull down the notifications and tap the “USB” notification.",
+          "Choose “Transferring files”, then tap “Allow” if asked."],
+        buttons: [checkAgain, ...browseInstead],
+      });
     }
     setTimeout(() => waitForPhone(mine), 1500);
     return;
   }
   if (s.state === "noadb") {
+    setDevice("One more download", "Needed for Fast mode", "bad");
     offerInstall();
     return;
   }
   if (s.state === "unauthorized") {
-    notice("Unlock your phone and tap “Allow” on the USB debugging prompt.");
+    setDevice("Phone locked", "Allow USB debugging on the phone", "bad");
+    showEmpty($("notice"), { art: "🔓", title: "Allow USB debugging", text: "Unlock your phone and tap “Allow” on the USB debugging prompt." });
   } else {
-    notice(
-      "Phone not found. Turn on USB debugging once:",
-      "1. Settings → About phone → Software information → tap “Build number” 7 times.",
-      "2. Settings → Developer options → turn on “USB debugging”.",
-      "3. If it is greyed out: Settings → Security and privacy → Auto Blocker → turn it off.",
-      "4. Plug in the cable, unlock the phone, and tap “Allow”.");
+    setDevice("No phone", "Plug in with a USB cable", "bad");
+    showEmpty($("notice"), {
+      art: "🔌📱", title: "Turn on USB debugging once",
+      steps: ["Settings → About phone → Software information → tap “Build number” 7 times.",
+        "Settings → Developer options → turn on “USB debugging”.",
+        "If it is greyed out: Settings → Security and privacy → Auto Blocker → turn it off.",
+        "Plug in the cable, unlock the phone, and tap “Allow”."],
+      buttons: [checkAgain, ...browseInstead],
+    });
   }
   setTimeout(() => waitForPhone(mine), 2000);
 }
 
 function offerInstall(problem) {
-  notice(
-    "One more thing to download.",
-    "Phone-O-Mac talks to your phone with Google’s Android SDK Platform-Tools (adb), about 15 MB, downloaded from dl.google.com. " +
-    "By downloading it you accept Google’s terms for it.",
-    ...(problem ? ["Download failed: " + problem] : []));
-  const terms = document.createElement("button");
-  terms.textContent = "Read Google’s terms";
-  terms.onclick = () => api("/api/terms", {});
-  const accept = document.createElement("button");
-  accept.className = "primary";
-  accept.textContent = "Accept and download";
-  accept.onclick = async () => {
-    notice("Downloading from Google…");
-    const mine = generation;
-    try { await api("/api/install-adb", {}); if (mine === generation) waitForPhone(); }
-    catch (e) { offerInstall(e.message); }
-  };
-  const row = document.createElement("div");
-  row.className = "row";
-  row.append(accept, terms);
-  $("notice").append(row);
+  shownMessage.notice = "";
+  showEmpty($("notice"), {
+    art: "⬇️", title: "One more thing to download",
+    text: "Phone-O-Mac talks to your phone with Google’s Android SDK Platform-Tools (adb), about 15 MB, downloaded from dl.google.com. " +
+      "By downloading it you accept Google’s terms for it." + (problem ? "\nDownload failed: " + problem : ""),
+    buttons: [
+      { label: "Accept and download", primary: true, onclick: async () => {
+        showEmpty($("notice"), { art: "⏳", title: "Downloading from Google…" });
+        const mine = generation;
+        try { await api("/api/install-adb", {}); if (mine === generation) waitForPhone(); }
+        catch (e) { offerInstall(e.message); }
+      } },
+      { label: "Read Google’s terms", onclick: () => api("/api/terms", {}) },
+    ],
+  });
+}
+
+// ---- Copying: one floating bar that is a summary, a progress card, or a result
+
+let copyUI = "idle";  // idle | copying | done
+let lastResult = null;
+
+function renderCopyBar() {
+  const picked = selected.size > 0 && source === "phone";
+  const mode = copyUI === "idle" ? (picked ? "select" : "none") : copyUI;
+  $("copyBar").hidden = mode === "none";
+  $("copyBar").classList.toggle("done", mode === "done");
+  $("cbSelect").hidden = mode !== "select";
+  $("cbCopy").hidden = mode !== "copying";
+  $("cbDone").hidden = mode !== "done";
 }
 
 async function poll() {
@@ -436,27 +681,38 @@ async function poll() {
   catch { setTimeout(poll, 2000); return; }
   if (p.total === undefined) return;
   copying = p.running;
-  $("progressBox").hidden = false;
-  $("cancel").hidden = !p.running;
-  $("bar").value = p.totalBytes ? p.doneBytes / p.totalBytes : 0;
-  const counts = `${p.copied} copied, ${p.skipped} already there`;
-  const speed = fmt(p.bytesPerSec) + "/s";
   if (p.running) {
+    copyUI = "copying";
     const left = p.bytesPerSec > 0 ? clock((p.totalBytes - p.doneBytes) / p.bytesPerSec) + " left" : "";
-    $("progressText").textContent =
-      `${counts} of ${p.total} · ${fmt(p.doneBytes)} of ${fmt(p.totalBytes)} · ${speed} · ${left} · ${p.current}`;
+    $("cpTitle").textContent = `Copying ${Math.min(p.copied + p.skipped + 1, p.total)} of ${p.total}`;
+    $("cpFile").textContent = p.current ? "· " + p.current : "";
+    $("meter").style.width = (p.totalBytes ? 100 * p.doneBytes / p.totalBytes : 0) + "%";
+    $("cpLeft").textContent = `${fmt(p.doneBytes)} of ${fmt(p.totalBytes)}${p.bytesPerSec ? " · " + fmt(p.bytesPerSec) + "/s" : ""}`;
+    $("cpRight").textContent = p.skipped ? `${p.skipped} already there${left ? " · " + left : ""}` : left;
     setTimeout(poll, 500);
   } else {
-    const verdict = p.cancelled ? "Cancelled" : p.errors.length ? "Finished with errors" : "Done";
-    $("progressText").textContent =
-      `${verdict}: ${counts} in ${clock(p.elapsed)}` +
-      (p.copied ? ` at ${speed}` : "") +
-      (p.errors.length ? ` · ${p.errors.length} problem(s): ${p.errors.slice(-3).join(" | ")}` : "");
+    copyUI = "done";
+    lastResult = p;
+    const problems = p.errors.length > 0;
+    $("dnIcon").textContent = p.cancelled || problems ? "!" : "✓";
+    $("dnIcon").classList.toggle("warn", p.cancelled || problems);
+    $("dnTitle").textContent = p.cancelled ? "Cancelled" :
+      problems ? "Finished with errors" : p.copied ? plural(p.copied, "item") + " copied" : "Nothing new to copy";
+    $("dnText").textContent = [
+      p.copied ? `${fmt(p.doneBytes)} in ${clock(p.elapsed)}${p.bytesPerSec ? " at " + fmt(p.bytesPerSec) + "/s" : ""}` : "",
+      p.cancelled && p.copied ? `${plural(p.copied, "item")} copied before you cancelled` : "",
+      p.skipped ? `${p.skipped} already there` : "",
+      "saved to " + $("dest").value,
+      "nothing changed on the phone",
+    ].filter(Boolean).join(" · ");
+    $("dnErrors").hidden = !problems;
+    $("dnErrors").textContent = problems ? `${plural(p.errors.length, "problem")}: ${p.errors.slice(-3).join(" | ")}` : "";
     const copied = new Set(p.copiedIds);
     for (const f of files) if (copied.has(f.id)) { f.done = true; selected.delete(f.id); }
-    for (const tile of document.querySelectorAll(".tile")) {
+    for (const tile of document.querySelectorAll("#gallery .tile")) {
       if (copied.has(Number(tile.dataset.id))) tile.classList.add("done");
     }
+    updatePhoneHeader();
   }
   refreshSelection();
 }
@@ -466,16 +722,27 @@ $("copy").onclick = async () => {
   $("copy").disabled = true;
   try {
     await api("/api/copy", { ids: files.filter((f) => selected.has(f.id)).map((f) => f.id), dest: $("dest").value });
+    copyUI = "copying";
+    $("cpTitle").textContent = "Starting…";
+    $("cpFile").textContent = "";
+    $("meter").style.width = "0%";
+    $("cpLeft").textContent = $("cpRight").textContent = "";
+    renderCopyBar();
     poll();
   } catch (e) {
     copying = false;
-    $("progressBox").hidden = false;
-    $("progressText").textContent = e.message;
+    copyUI = "done";
+    $("dnIcon").textContent = "!";
+    $("dnIcon").classList.add("warn");
+    $("dnTitle").textContent = "Could not start copying";
+    $("dnText").textContent = e.message;
+    $("dnErrors").hidden = true;
     refreshSelection();
   }
 };
 $("cancel").onclick = () => api("/api/cancel", {});
 $("reveal").onclick = () => api("/api/reveal", { dest: $("dest").value });
+$("dnClose").onclick = () => { copyUI = "idle"; renderCopyBar(); };
 $("rescan").onclick = loadFiles;
 if (native) {
   $("modes").hidden = false;
@@ -486,29 +753,38 @@ if (native) {
       showMode(button.dataset.mode);
       files = [];
       selected.clear();
-      $("scanInfo").textContent = "";
+      scanText = "";
+      if (source !== "phone") switchView("phone");
       applyFilters();
       refreshSelection();
       notice("Switching…");
+      setDevice("Switching…", "", "");
       waitForPhone();
     };
   }
   $("choose").hidden = false;
+  $("dest").readOnly = true;
   $("choose").onclick = async () => {
     const { dest } = await api("/api/choose", {});
     if (dest) { $("dest").value = dest; loadFiles(); }
   };
 }
 $("dest").onchange = loadFiles;
-$("type").onchange = $("folder").onchange = $("hideDone").onchange = applyFilters;
-$("selectAll").onclick = () => { for (const f of shown) selected.add(f.id); refreshSelection(); };
+for (const button of $("typePill").children) {
+  button.onclick = () => {
+    typeFilter = button.dataset.type;
+    for (const b of $("typePill").children) b.classList.toggle("on", b === button);
+    applyFilters();
+  };
+}
+$("sort").onchange = $("hideDone").onchange = applyFilters;
+$("selectAll").onclick = () => { for (const f of shown) selected.add(f.id); refreshSelection(true); };
 $("clear").onclick = () => { selected.clear(); refreshSelection(); };
 
 // ---- Drives and folders (Mac app only)
 
 const drive = { path: null, root: null, folders: [], files: [], media: [], rendered: 0, request: 0 };
-let source = "phone";
-let viewerAt = -1;
+let viewerAt = -1, slideTimer = null;
 const PAGE_DRIVE = 300;
 
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
@@ -519,25 +795,26 @@ const sorters = {
 };
 const when = (ms) => ms ? new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
 
-function driveNotice(...lines) {
-  $("dNotice").replaceChildren(...lines.map((text) => {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div;
-  }));
+function driveNotice(title, text, buttons) {
+  showEmpty($("dNotice"), title ? { title, text, buttons } : null);
 }
 
-function setSource(next) {
-  if (next === source || (copying && next !== "phone")) return;
+function switchView(next) {
   source = next;
-  const onDrive = next === "drive";
   generation++;  // stops any wait for the phone
-  document.body.classList.toggle("drive", onDrive);
+  const onDrive = next === "drive";
   for (const [id, hidden] of [["phoneView", onDrive], ["phoneBar", onDrive], ["driveBar", !onDrive], ["driveView", !onDrive]]) {
     $(id).classList.toggle("hide", hidden);
   }
-  for (const button of $("sources").children) button.classList.toggle("on", button.dataset.source === next);
-  if (onDrive) {
+  $("scroller").scrollTop = 0;
+  renderNav();
+  renderCopyBar();
+}
+
+function setSource(next) {
+  if (next === source) return;
+  switchView(next);
+  if (next === "drive") {
     if (drive.path === null) loadPlaces(); else renderDrive();
   } else if (files.length) {
     applyFilters();  // thumbnails were released while the drive was open
@@ -546,67 +823,73 @@ function setSource(next) {
   }
 }
 
-const placesKey = (places) => JSON.stringify([places.drives.map((d) => d.path), places.folders.map((d) => d.path)]);
+async function fetchPlaces() {
+  const fresh = await api("/api/drive/places");
+  const changed = JSON.stringify(places) !== JSON.stringify(fresh);
+  places = fresh;
+  if (changed) renderNav();
+  return changed;
+}
 
 async function loadPlaces() {
   drive.path = null;
   const mine = ++drive.request;
   driveNotice("Looking for drives…");
+  renderCrumbs();
   try {
-    const places = await api("/api/drive/places");
+    await fetchPlaces();
     if (mine !== drive.request) return;
-    drive.placesKey = placesKey(places);
-    renderPlaces(places);
+    renderPlaces();
   } catch (e) {
-    driveNotice("Could not list the drives: " + e.message);
+    driveNotice("Could not list the drives", e.message);
   }
 }
 
 function placeCard(place, detail) {
-  const card = document.createElement("button");
-  card.className = "place";
-  const name = document.createElement("strong");
-  name.textContent = (detail ? "💽 " : "📁 ") + place.name;
-  card.append(name);
+  const card = make("button", "card");
+  const row = make("div", "r");
+  const name = make("div");
+  name.append(make("b", "", place.name));
   if (detail) {
-    const small = document.createElement("small");
-    const kind = place.network ? "Network" : place.external ? "External" : "Internal";
-    small.textContent = `${kind} · ${fmt(place.free)} free of ${fmt(place.total)}`;
-    const used = document.createElement("progress");
-    used.max = place.total || 1;
-    used.value = place.total - place.free;
-    card.append(small, used);
+    name.append(make("div", "meta", place.network ? "Network drive" : place.external ? "External drive" : "Internal drive"));
+  }
+  row.append(make("span", "ico", detail ? (place.external ? "💽" : "🗂") : iconFor(place.name)), name);
+  if (detail && place.total) row.append(make("span", "badge", fmt(place.total)));
+  card.append(row);
+  if (detail && place.total) {
+    const usage = make("div", "usage");
+    usage.append(make("i"));
+    usage.firstChild.style.width = Math.max(2, 100 * (place.total - place.free) / place.total) + "%";
+    card.append(usage, make("div", "meta", `${fmt(place.free)} free of ${fmt(place.total)}`));
   }
   card.onclick = () => openFolder(place.path);
   return card;
 }
 
-function renderPlaces(places) {
+function renderPlaces() {
   thumbs.disconnect();
   queue.length = 0;
   renderCrumbs();
-  const heading = (text) => { const h = document.createElement("h2"); h.textContent = text; return h; };
-  const grid = (cards) => { const d = document.createElement("div"); d.className = "places"; d.append(...cards); return d; };
+  const heading = (text) => make("h3", "", text);
+  const grid = (cards) => { const d = make("div", "cards"); d.append(...cards); return d; };
   const parts = [heading("Drives")];
   if (places.drives.length) {
     parts.push(grid(places.drives.map((p) => placeCard(p, true))));
     driveNotice();
   } else {
-    driveNotice("No external drive found. Plug one in and it appears here.");
+    driveNotice("No external drive found", "Plug one in and it appears here.");
   }
   parts.push(heading("This Mac"), grid(places.folders.map((p) => placeCard(p, false))));
   $("dContent").replaceChildren(...parts);
 }
 
-// A drive often finishes mounting a few seconds after it is plugged in, so keep the list up to date.
+// A drive often finishes mounting a few seconds after it is plugged in, so keep the lists up to date.
 setInterval(async () => {
-  if (source !== "drive" || drive.path !== null || !$("viewer").hidden || document.hidden) return;
+  if (!native || !$("viewer").hidden || document.hidden) return;
   const mine = drive.request;
   try {
-    const places = await api("/api/drive/places");
-    if (mine !== drive.request || drive.path !== null || source !== "drive") return;
-    const key = placesKey(places);
-    if (key !== drive.placesKey) { drive.placesKey = key; renderPlaces(places); }
+    const changed = await fetchPlaces();
+    if (changed && source === "drive" && drive.path === null && mine === drive.request) renderPlaces();
   } catch {}
 }, 2000);
 
@@ -617,14 +900,16 @@ async function openFolder(path) {
     const data = await api("/api/drive/list?path=" + encodeURIComponent(path) + "&hidden=" + ($("dHidden").checked ? 1 : 0));
     if (mine !== drive.request) return;
     Object.assign(drive, { path: data.path, root: data.root, folders: data.folders, files: data.files });
+    $("scroller").scrollTop = 0;
     renderDrive();
   } catch (e) {
     if (mine !== drive.request) return;
-    driveNotice("Could not open this folder: " + e.message);
-    const back = document.createElement("button");
-    back.textContent = "Back to drives";
-    back.onclick = loadPlaces;
-    $("dNotice").append(back);
+    const denied = /permission|Files and Folders|Full Disk/i.test(e.message);
+    driveNotice(denied ? "macOS needs your OK" : "Could not open this folder", e.message, [
+      ...(denied ? [{ label: "Open System Settings", primary: true, onclick: () => api("/api/drive/settings", {}) }] : []),
+      { label: "Back to drives", onclick: goPlaces },
+    ]);
+    $("dContent").replaceChildren();
   }
 }
 
@@ -632,15 +917,14 @@ function renderCrumbs() {
   const nav = $("crumbs");
   const parts = [];
   const add = (label, path) => {
-    if (parts.length) { const sep = document.createElement("i"); sep.textContent = "›"; parts.push(sep); }
-    if (path === undefined) { const here = document.createElement("span"); here.className = "here"; here.textContent = label; parts.push(here); return; }
-    const button = document.createElement("button");
-    button.textContent = label;
-    button.onclick = () => path === null ? loadPlaces() : openFolder(path);
+    if (parts.length) parts.push(make("i", "", "›"));
+    if (path === undefined) { parts.push(make("b", "", label)); return; }
+    const button = make("button", "", label);
+    button.onclick = () => path === null ? goPlaces() : openFolder(path);
     parts.push(button);
   };
   if (drive.path === null) {
-    add("Drives");
+    add("Drives & folders");
   } else {
     add("Drives", null);
     const names = drive.path.slice(drive.root.path === "/" ? 1 : drive.root.path.length + 1).split("/").filter(Boolean);
@@ -654,6 +938,7 @@ function renderCrumbs() {
   nav.replaceChildren(...parts);
   $("dUp").disabled = drive.path === null;
   $("dFilters").classList.toggle("hide", drive.path === null);
+  renderNav();
 }
 
 function driveShown() {
@@ -668,6 +953,12 @@ function driveShown() {
   };
 }
 
+function heading(text, n) {
+  const h = make("h3", "", text);
+  h.append(make("span", "count", "· " + n.toLocaleString()));
+  return h;
+}
+
 function renderDrive() {
   if (drive.path === null) return loadPlaces();
   thumbs.disconnect();
@@ -676,54 +967,46 @@ function renderDrive() {
   const { folders, media, others } = driveShown();
   drive.media = media;
   drive.rendered = 0;
+  $("dPlay").disabled = !media.length;
   const parts = [];
-  const heading = (text, n) => {
-    const h = document.createElement("h2");
-    h.append(text);
-    const count = document.createElement("span");
-    count.className = "count";
-    count.textContent = n;
-    h.append(count);
-    return h;
-  };
+  let hideNote = false;
+  try { hideNote = localStorage.getItem("hideReadOnly") === "1"; } catch {}
+  if (!hideNote) {
+    const banner = make("div", "banner");
+    banner.append(make("span", "", "🔒"));
+    const text = make("div", "grow");
+    text.append(make("b", "", "Read-only. "), "Phone-O-Mac only looks at your files here. It never changes or deletes them.");
+    const close = make("button", "btn ghost", "Got it");
+    close.onclick = () => { try { localStorage.setItem("hideReadOnly", "1"); } catch {} banner.remove(); };
+    banner.append(text, close);
+    parts.push(banner);
+  }
 
   if (folders.length) {
-    const grid = document.createElement("div");
-    grid.className = "folders";
+    const grid = make("div", "folders");
     for (const folder of folders) {
-      const item = document.createElement("div");
-      item.className = "folder";
+      const item = make("div", "folder");
       item.title = folder.name;
-      const icon = document.createElement("span");
-      icon.textContent = "📁";
-      const name = document.createElement("span");
-      name.textContent = folder.name;
-      item.append(icon, name);
+      const label = make("div", "nm");
+      label.append(make("span", "", folder.name));
+      if (folder.date) label.append(make("small", "", when(folder.date)));
+      item.append(make("span", "", "📁"), label);
       item.onclick = () => openFolder(folder.path);
       grid.append(item);
     }
     parts.push(heading("Folders", folders.length), grid);
   }
   if (media.length) {
-    const grid = document.createElement("div");
-    grid.className = "grid";
+    const grid = make("div", "grid");
     grid.id = "dGrid";
     parts.push(heading("Photos and videos", media.length), grid);
   }
   if (others.length) {
-    const list = document.createElement("div");
-    list.className = "files";
+    const list = make("div", "files");
     for (const file of others) {
-      const row = document.createElement("div");
-      row.className = "file";
+      const row = make("div", "file");
       row.title = "Show in Finder";
-      const name = document.createElement("span");
-      name.textContent = "📄 " + file.name;
-      const size = document.createElement("span");
-      size.textContent = file.size ? fmt(file.size) : "";
-      const date = document.createElement("span");
-      date.textContent = when(file.date);
-      row.append(name, size, date);
+      row.append(make("span", "", "📄 " + file.name), make("span", "", file.size ? fmt(file.size) : ""), make("span", "", when(file.date)));
       row.onclick = () => api("/api/drive/reveal", { id: file.id });
       list.append(row);
     }
@@ -731,7 +1014,9 @@ function renderDrive() {
   }
   $("dContent").replaceChildren(...parts);
   if (!folders.length && !media.length && !others.length) {
-    driveNotice(drive.files.length || drive.folders.length ? "Nothing matches this filter." : "This folder is empty.");
+    drive.files.length || drive.folders.length
+      ? driveNotice("Nothing matches this filter", "Try “Everything” in the filter menu.")
+      : driveNotice("This folder is empty");
   } else {
     driveNotice();
   }
@@ -744,26 +1029,14 @@ function renderMoreDrive() {
   const end = Math.min(drive.media.length, drive.rendered + PAGE_DRIVE);
   for (let i = drive.rendered; i < end; i++) {
     const f = drive.media[i];
-    const tile = document.createElement("div");
-    tile.className = "tile";
+    const tile = make("div", "tile");
     tile.title = `${f.name}\n${fmt(f.size)}\n${when(f.date)}`;
-    const img = document.createElement("img");
+    const img = make("img");
     img.dataset.src = "/dthumb?id=" + f.id;
     img.alt = "";
     img.addEventListener("error", () => tile.classList.add("nothumb"));
-    const placeholder = document.createElement("div");
-    placeholder.className = "ph";
-    placeholder.textContent = f.kind === "video" ? "🎞" : "🖼";
-    const label = document.createElement("div");
-    label.className = "label";
-    label.textContent = f.name;
-    tile.append(img, placeholder, label);
-    if (f.kind === "video") {
-      const badge = document.createElement("div");
-      badge.className = "play";
-      badge.textContent = "▶ " + fmt(f.size);
-      tile.append(badge);
-    }
+    tile.append(img, make("div", "ph", f.kind === "video" ? "🎞" : "🖼"), make("div", "label", f.name));
+    if (f.kind === "video") tile.append(make("div", "dur", "▶ " + fmt(f.size)));
     tile.onclick = () => openViewer(i);
     grid.append(tile);
     thumbs.observe(img);
@@ -773,17 +1046,20 @@ function renderMoreDrive() {
 
 new IntersectionObserver((entries) => {
   if (entries[0].isIntersecting && source === "drive" && drive.rendered < drive.media.length) renderMoreDrive();
-}, { rootMargin: "800px" }).observe($("dMore"));
+}, { root: $("scroller"), rootMargin: "800px" }).observe($("dMore"));
 
 // ---- Viewer: open any photo or video, then step through the folder
 
-function openViewer(index) {
+function openViewer(index, play = false) {
   $("viewer").hidden = false;
   $("viewer").focus();
+  if (play) $("vauto").checked = true;
+  else { try { $("vauto").checked = localStorage.getItem("autoNext") === "1"; } catch {} }
   showItem(index);
 }
 
 function stopMedia() {
+  clearTimeout(slideTimer);
   for (const video of $("vstage").querySelectorAll("video")) {
     video.pause();
     video.removeAttribute("src");
@@ -795,29 +1071,43 @@ function stopMedia() {
 function closeViewer() {
   $("viewer").hidden = true;
   stopMedia();
+  $("film").replaceChildren();
   viewerAt = -1;
+}
+
+function renderFilm(index) {
+  const n = drive.media.length, from = Math.max(0, Math.min(index - 4, n - 9)), to = Math.min(n, from + 9);
+  const nodes = [];
+  for (let i = from; i < to; i++) {
+    const img = make("img");
+    img.src = "/dthumb?id=" + drive.media[i].id;
+    img.alt = "";
+    img.title = drive.media[i].name;
+    if (i === index) img.className = "on";
+    img.onclick = () => showItem(i);
+    nodes.push(img);
+  }
+  $("film").replaceChildren(...nodes);
 }
 
 function showItem(index) {
   const f = drive.media[index];
   if (!f) return;
   viewerAt = index;
+  const folderName = drive.path ? (drive.path.split("/").pop() || drive.root.name) : "";
   $("vname").textContent = f.name;
-  $("vinfo").textContent = `${index + 1} of ${drive.media.length} · ${fmt(f.size)} · ${when(f.date)}`;
+  $("vinfo").textContent = `${index + 1} of ${drive.media.length} · ${folderName} · ${fmt(f.size)} · ${when(f.date)}`;
   $("vprev").disabled = index === 0;
   $("vnext").disabled = index === drive.media.length - 1;
+  renderFilm(index);
   const stage = $("vstage");
   stopMedia();
   const problem = () => {
     if (viewerAt !== index) return;
-    const box = document.createElement("div");
-    box.className = "problem";
-    box.textContent = "This file cannot be shown inside Phone-O-Mac. Use “Open in default app” above, " +
-      "or press → for the next one.";
-    stage.replaceChildren(box);
+    stage.replaceChildren(make("div", "problem", "This file cannot be shown inside Phone-O-Mac. Use “Open in default app” above, or press → for the next one."));
   };
   if (f.kind === "video") {
-    const video = document.createElement("video");
+    const video = make("video");
     video.controls = true;
     video.autoplay = true;
     video.playsInline = true;
@@ -826,9 +1116,13 @@ function showItem(index) {
     video.src = "/dfile?id=" + f.id;
     stage.append(video);
   } else {
-    const img = document.createElement("img");
+    const img = make("img");
     img.alt = f.name;
     img.onerror = problem;
+    img.onload = () => {
+      if (!$("vauto").checked || index >= drive.media.length - 1) return;
+      slideTimer = setTimeout(() => { if (viewerAt === index && $("vauto").checked) step(1); }, 4000);
+    };
     img.src = "/dfile?id=" + f.id;
     stage.append(img);
     const nextPhoto = drive.media[index + 1];
@@ -857,26 +1151,22 @@ $("vprev").onclick = () => step(-1);
 $("vclose").onclick = closeViewer;
 $("vopen").onclick = () => viewerAt >= 0 && api("/api/drive/open", { id: drive.media[viewerAt].id });
 $("vreveal").onclick = () => viewerAt >= 0 && api("/api/drive/reveal", { id: drive.media[viewerAt].id });
-try { $("vauto").checked = localStorage.getItem("autoNext") === "1"; } catch {}
-$("vauto").onchange = () => { try { localStorage.setItem("autoNext", $("vauto").checked ? "1" : "0"); } catch {} };
+$("vauto").onchange = () => {
+  try { localStorage.setItem("autoNext", $("vauto").checked ? "1" : "0"); } catch {}
+  if ($("vauto").checked && viewerAt >= 0 && viewerAt < drive.media.length - 1 && !$("vstage").querySelector("video")) showItem(viewerAt);
+};
 
 $("dUp").onclick = () => {
   if (drive.path === null) return;
-  if (drive.path === drive.root.path) return loadPlaces();
+  if (drive.path === drive.root.path) return goPlaces();
   openFolder(drive.path.slice(0, drive.path.lastIndexOf("/")) || "/");
 };
 $("dType").onchange = $("dSort").onchange = renderDrive;
 $("dHidden").onchange = $("dRefresh").onclick = () => drive.path === null ? loadPlaces() : openFolder(drive.path);
+$("dPlay").onclick = () => drive.media.length && openViewer(0, true);
 
-if (native) {
-  $("sources").hidden = false;
-  for (const button of $("sources").children) button.onclick = () => setSource(button.dataset.source);
-  showSourceButtons();
-}
-function showSourceButtons() {
-  for (const button of $("sources").children) button.classList.toggle("on", button.dataset.source === source);
-}
-
+renderNav();
+if (native) fetchPlaces().catch(() => {});
 waitForPhone();
 poll();
 </script>
