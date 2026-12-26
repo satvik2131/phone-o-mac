@@ -8,6 +8,7 @@
   :root { color-scheme: light dark; --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --panel:#f5f5f7; --line:#d2d2d7; --accent:#0071e3; }
   @media (prefers-color-scheme: dark) { :root { --bg:#161617; --fg:#f5f5f7; --muted:#a1a1a6; --panel:#232325; --line:#3a3a3c; --accent:#2997ff; } }
   * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
   body { margin:0; font:14px/1.4 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg); padding-bottom:110px; }
   header { position:sticky; top:0; z-index:2; background:var(--panel); border-bottom:1px solid var(--line); padding:10px 16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   footer { position:fixed; bottom:0; left:0; right:0; background:var(--panel); border-top:1px solid var(--line); padding:10px 16px; }
@@ -37,11 +38,61 @@
   .tile.done::before { content:"copied"; position:absolute; top:5px; left:5px; z-index:1; font-size:10px; padding:1px 5px; border-radius:4px; background:#1d8a45; color:#fff; }
   progress { width:100%; height:8px; accent-color:var(--accent); }
   #more { height:1px; }
+
+  .bar { display:contents; }
+  .hide { display:none !important; }
+  body.drive { padding-bottom:24px; }
+  nav#crumbs { flex:1; min-width:200px; display:flex; flex-wrap:wrap; gap:2px; align-items:center; }
+  nav#crumbs button { border:0; background:none; padding:2px 6px; border-radius:5px; color:var(--accent); }
+  nav#crumbs button:hover { background:var(--bg); }
+  nav#crumbs span.here { padding:2px 6px; font-weight:600; }
+  nav#crumbs i { color:var(--muted); font-style:normal; }
+  #driveView h2 { margin-top:22px; }
+  #driveView .count { font-weight:400; color:var(--muted); font-size:13px; }
+  .places { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; padding:0 16px; }
+  .place { text-align:left; padding:12px 14px; border-radius:10px; background:var(--panel); border:1px solid var(--line); display:flex; flex-direction:column; gap:3px; }
+  .place:hover { border-color:var(--accent); }
+  .place strong { font-size:15px; }
+  .place small { color:var(--muted); font-size:12px; }
+  .place progress { height:6px; margin-top:4px; }
+  .folders { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:6px; padding:0 16px; }
+  .folder { display:flex; gap:8px; align-items:center; padding:8px 10px; border-radius:8px; background:var(--panel); border:1px solid var(--line); cursor:pointer; user-select:none; overflow:hidden; }
+  .folder:hover { border-color:var(--accent); }
+  .folder span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile .ph { position:absolute; inset:0; display:none; place-items:center; font-size:34px; opacity:.5; }
+  .tile.nothumb .ph { display:grid; }
+  .tile .play { position:absolute; top:5px; left:5px; font-size:11px; padding:1px 6px; border-radius:4px; background:rgba(0,0,0,.6); color:#fff; }
+  .files { margin:0 16px; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .file { display:grid; grid-template-columns:1fr 90px 130px; gap:10px; padding:6px 12px; border-top:1px solid var(--line); cursor:pointer; }
+  .file:first-child { border-top:0; }
+  .file:hover { background:var(--panel); }
+  .file span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .file span + span { color:var(--muted); text-align:right; }
+  #dSummary { margin:12px 16px 0; }
+
+  #viewer { position:fixed; inset:0; z-index:20; background:#000; color:#fff; display:flex; flex-direction:column; outline:none; }
+  #viewer .vbar { display:flex; gap:10px; align-items:center; padding:10px 16px; background:rgba(255,255,255,.08); }
+  #viewer .vbar button, #viewer .vbar label { color:#fff; }
+  #viewer .vbar button { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.25); }
+  #vname { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #vinfo { color:#bbb; font-size:13px; white-space:nowrap; }
+  #vstage { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); place-items:center; padding:0 80px 16px; position:relative; }
+  #vstage img, #vstage video { max-width:100%; max-height:100%; object-fit:contain; border-radius:4px; }
+  #vstage .problem { max-width:520px; text-align:center; color:#ddd; line-height:1.5; }
+  #viewer .nav { position:absolute; top:50%; transform:translateY(-50%); width:52px; height:52px; border-radius:50%; font-size:30px; line-height:1; padding:0 0 4px; color:#fff; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3); }
+  #viewer .nav:disabled { opacity:.2; }
+  #vprev { left:14px; }
+  #vnext { right:14px; }
 </style>
 </head>
 <body>
 <header>
   <strong>Phone-O-Mac</strong>
+  <span class="switch" id="sources" hidden>
+    <button data-source="phone">📱 Phone</button>
+    <button data-source="drive">💽 Drives &amp; folders</button>
+  </span>
+  <span class="bar" id="phoneBar">
   <span class="switch" id="modes" hidden>
     <button data-mode="fast">⚡ Fast mode · loads faster<small>Needs USB debugging</small></button>
     <button data-mode="easy">Easy mode · loads slower<small>No setup · “Transferring files”</small></button>
@@ -58,8 +109,35 @@
   <span class="grow"></span>
   <span class="muted" id="scanInfo"></span>
   <button id="rescan">Rescan</button>
+  </span>
+  <span class="bar hide" id="driveBar">
+    <button id="dUp" title="Up one folder">↑</button>
+    <nav id="crumbs"></nav>
+    <span class="bar" id="dFilters">
+    <select id="dType">
+      <option value="all">Everything</option>
+      <option value="media">Photos and videos</option>
+      <option value="photo">Photos only</option>
+      <option value="video">Videos only</option>
+    </select>
+    <select id="dSort">
+      <option value="name">Name</option>
+      <option value="date">Newest first</option>
+      <option value="size">Largest first</option>
+    </select>
+    <label><input type="checkbox" id="dHidden"> Show hidden</label>
+    </span>
+    <button id="dRefresh">Refresh</button>
+  </span>
 </header>
 
+<main id="driveView" class="hide">
+  <div id="dNotice" class="muted" style="margin:16px"></div>
+  <div id="dContent"></div>
+  <div id="dMore"></div>
+</main>
+
+<div id="phoneView">
 <div id="notice">Looking for your phone…</div>
 <main id="gallery"></main>
 <div id="more"></div>
@@ -80,6 +158,22 @@
     <div class="muted" id="progressText"></div>
   </div>
 </footer>
+</div>
+
+<div id="viewer" tabindex="-1" hidden>
+  <div class="vbar">
+    <span id="vname"></span>
+    <span id="vinfo"></span>
+    <span class="grow"></span>
+    <label><input type="checkbox" id="vauto"> Play next automatically</label>
+    <button id="vopen">Open in default app</button>
+    <button id="vreveal">Show in Finder</button>
+    <button id="vclose" title="Close (Esc)">✕</button>
+  </div>
+  <div id="vstage"></div>
+  <button class="nav" id="vprev" title="Previous (←)">‹</button>
+  <button class="nav" id="vnext" title="Next (→)">›</button>
+</div>
 
 <script>
 const TOKEN = "__TOKEN__";
@@ -409,6 +503,364 @@ $("dest").onchange = loadFiles;
 $("type").onchange = $("folder").onchange = $("hideDone").onchange = applyFilters;
 $("selectAll").onclick = () => { for (const f of shown) selected.add(f.id); refreshSelection(); };
 $("clear").onclick = () => { selected.clear(); refreshSelection(); };
+
+// ---- Drives and folders (Mac app only)
+
+const drive = { path: null, root: null, folders: [], files: [], media: [], rendered: 0, request: 0 };
+let source = "phone";
+let viewerAt = -1;
+const PAGE_DRIVE = 300;
+
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
+const sorters = {
+  name: byName,
+  date: (a, b) => b.date - a.date || byName(a, b),
+  size: (a, b) => b.size - a.size || byName(a, b),
+};
+const when = (ms) => ms ? new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
+
+function driveNotice(...lines) {
+  $("dNotice").replaceChildren(...lines.map((text) => {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div;
+  }));
+}
+
+function setSource(next) {
+  if (next === source || (copying && next !== "phone")) return;
+  source = next;
+  const onDrive = next === "drive";
+  generation++;  // stops any wait for the phone
+  document.body.classList.toggle("drive", onDrive);
+  for (const [id, hidden] of [["phoneView", onDrive], ["phoneBar", onDrive], ["driveBar", !onDrive], ["driveView", !onDrive]]) {
+    $(id).classList.toggle("hide", hidden);
+  }
+  for (const button of $("sources").children) button.classList.toggle("on", button.dataset.source === next);
+  if (onDrive) {
+    if (drive.path === null) loadPlaces(); else renderDrive();
+  } else if (files.length) {
+    applyFilters();  // thumbnails were released while the drive was open
+  } else {
+    waitForPhone();
+  }
+}
+
+async function loadPlaces() {
+  drive.path = null;
+  const mine = ++drive.request;
+  driveNotice("Looking for drives…");
+  try {
+    const places = await api("/api/drive/places");
+    if (mine !== drive.request) return;
+    renderPlaces(places);
+  } catch (e) {
+    driveNotice("Could not list the drives: " + e.message);
+  }
+}
+
+function placeCard(place, detail) {
+  const card = document.createElement("button");
+  card.className = "place";
+  const name = document.createElement("strong");
+  name.textContent = (detail ? "💽 " : "📁 ") + place.name;
+  card.append(name);
+  if (detail) {
+    const small = document.createElement("small");
+    const kind = place.network ? "Network" : place.external ? "External" : "Internal";
+    small.textContent = `${kind} · ${fmt(place.free)} free of ${fmt(place.total)}`;
+    const used = document.createElement("progress");
+    used.max = place.total || 1;
+    used.value = place.total - place.free;
+    card.append(small, used);
+  }
+  card.onclick = () => openFolder(place.path);
+  return card;
+}
+
+function renderPlaces(places) {
+  thumbs.disconnect();
+  queue.length = 0;
+  renderCrumbs();
+  const heading = (text) => { const h = document.createElement("h2"); h.textContent = text; return h; };
+  const grid = (cards) => { const d = document.createElement("div"); d.className = "places"; d.append(...cards); return d; };
+  const parts = [heading("Drives")];
+  if (places.drives.length) {
+    parts.push(grid(places.drives.map((p) => placeCard(p, true))));
+    driveNotice();
+  } else {
+    driveNotice("No external drive found. Plug one in and it appears here.");
+  }
+  parts.push(heading("This Mac"), grid(places.folders.map((p) => placeCard(p, false))));
+  $("dContent").replaceChildren(...parts);
+}
+
+async function openFolder(path) {
+  const mine = ++drive.request;
+  driveNotice("Reading the folder…");
+  try {
+    const data = await api("/api/drive/list?path=" + encodeURIComponent(path) + "&hidden=" + ($("dHidden").checked ? 1 : 0));
+    if (mine !== drive.request) return;
+    Object.assign(drive, { path: data.path, root: data.root, folders: data.folders, files: data.files });
+    renderDrive();
+  } catch (e) {
+    if (mine !== drive.request) return;
+    driveNotice("Could not open this folder: " + e.message);
+    const back = document.createElement("button");
+    back.textContent = "Back to drives";
+    back.onclick = loadPlaces;
+    $("dNotice").append(back);
+  }
+}
+
+function renderCrumbs() {
+  const nav = $("crumbs");
+  const parts = [];
+  const add = (label, path) => {
+    if (parts.length) { const sep = document.createElement("i"); sep.textContent = "›"; parts.push(sep); }
+    if (path === undefined) { const here = document.createElement("span"); here.className = "here"; here.textContent = label; parts.push(here); return; }
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.onclick = () => path === null ? loadPlaces() : openFolder(path);
+    parts.push(button);
+  };
+  if (drive.path === null) {
+    add("Drives");
+  } else {
+    add("Drives", null);
+    const names = drive.path.slice(drive.root.path === "/" ? 1 : drive.root.path.length + 1).split("/").filter(Boolean);
+    let path = drive.root.path === "/" ? "" : drive.root.path;
+    add(drive.root.name, names.length ? (drive.root.path) : undefined);
+    names.forEach((name, i) => {
+      path += "/" + name;
+      add(name, i === names.length - 1 ? undefined : path);
+    });
+  }
+  nav.replaceChildren(...parts);
+  $("dUp").disabled = drive.path === null;
+  $("dFilters").classList.toggle("hide", drive.path === null);
+}
+
+function driveShown() {
+  const type = $("dType").value, sort = sorters[$("dSort").value];
+  const folders = drive.folders.slice().sort(sort);
+  const keep = (f) => type === "all" || (type === "media" && f.kind !== "other") || f.kind === type;
+  const files = drive.files.filter(keep);
+  return {
+    folders,
+    media: files.filter((f) => f.kind !== "other").sort(sort),
+    others: files.filter((f) => f.kind === "other").sort(sort),
+  };
+}
+
+function renderDrive() {
+  if (drive.path === null) return loadPlaces();
+  thumbs.disconnect();
+  queue.length = 0;
+  renderCrumbs();
+  const { folders, media, others } = driveShown();
+  drive.media = media;
+  drive.rendered = 0;
+  const parts = [];
+  const heading = (text, n) => {
+    const h = document.createElement("h2");
+    h.append(text);
+    const count = document.createElement("span");
+    count.className = "count";
+    count.textContent = n;
+    h.append(count);
+    return h;
+  };
+
+  if (folders.length) {
+    const grid = document.createElement("div");
+    grid.className = "folders";
+    for (const folder of folders) {
+      const item = document.createElement("div");
+      item.className = "folder";
+      item.title = folder.name;
+      const icon = document.createElement("span");
+      icon.textContent = "📁";
+      const name = document.createElement("span");
+      name.textContent = folder.name;
+      item.append(icon, name);
+      item.onclick = () => openFolder(folder.path);
+      grid.append(item);
+    }
+    parts.push(heading("Folders", folders.length), grid);
+  }
+  if (media.length) {
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    grid.id = "dGrid";
+    parts.push(heading("Photos and videos", media.length), grid);
+  }
+  if (others.length) {
+    const list = document.createElement("div");
+    list.className = "files";
+    for (const file of others) {
+      const row = document.createElement("div");
+      row.className = "file";
+      row.title = "Show in Finder";
+      const name = document.createElement("span");
+      name.textContent = "📄 " + file.name;
+      const size = document.createElement("span");
+      size.textContent = file.size ? fmt(file.size) : "";
+      const date = document.createElement("span");
+      date.textContent = when(file.date);
+      row.append(name, size, date);
+      row.onclick = () => api("/api/drive/reveal", { id: file.id });
+      list.append(row);
+    }
+    parts.push(heading("Other files", others.length), list);
+  }
+  $("dContent").replaceChildren(...parts);
+  if (!folders.length && !media.length && !others.length) {
+    driveNotice(drive.files.length || drive.folders.length ? "Nothing matches this filter." : "This folder is empty.");
+  } else {
+    driveNotice();
+  }
+  renderMoreDrive();
+}
+
+function renderMoreDrive() {
+  const grid = $("dGrid");
+  if (!grid) return;
+  const end = Math.min(drive.media.length, drive.rendered + PAGE_DRIVE);
+  for (let i = drive.rendered; i < end; i++) {
+    const f = drive.media[i];
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    tile.title = `${f.name}\n${fmt(f.size)}\n${when(f.date)}`;
+    const img = document.createElement("img");
+    img.dataset.src = "/dthumb?id=" + f.id;
+    img.alt = "";
+    img.addEventListener("error", () => tile.classList.add("nothumb"));
+    const placeholder = document.createElement("div");
+    placeholder.className = "ph";
+    placeholder.textContent = f.kind === "video" ? "🎞" : "🖼";
+    const label = document.createElement("div");
+    label.className = "label";
+    label.textContent = f.name;
+    tile.append(img, placeholder, label);
+    if (f.kind === "video") {
+      const badge = document.createElement("div");
+      badge.className = "play";
+      badge.textContent = "▶ " + fmt(f.size);
+      tile.append(badge);
+    }
+    tile.onclick = () => openViewer(i);
+    grid.append(tile);
+    thumbs.observe(img);
+  }
+  drive.rendered = end;
+}
+
+new IntersectionObserver((entries) => {
+  if (entries[0].isIntersecting && source === "drive" && drive.rendered < drive.media.length) renderMoreDrive();
+}, { rootMargin: "800px" }).observe($("dMore"));
+
+// ---- Viewer: open any photo or video, then step through the folder
+
+function openViewer(index) {
+  $("viewer").hidden = false;
+  $("viewer").focus();
+  showItem(index);
+}
+
+function stopMedia() {
+  for (const video of $("vstage").querySelectorAll("video")) {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
+  $("vstage").replaceChildren();
+}
+
+function closeViewer() {
+  $("viewer").hidden = true;
+  stopMedia();
+  viewerAt = -1;
+}
+
+function showItem(index) {
+  const f = drive.media[index];
+  if (!f) return;
+  viewerAt = index;
+  $("vname").textContent = f.name;
+  $("vinfo").textContent = `${index + 1} of ${drive.media.length} · ${fmt(f.size)} · ${when(f.date)}`;
+  $("vprev").disabled = index === 0;
+  $("vnext").disabled = index === drive.media.length - 1;
+  const stage = $("vstage");
+  stopMedia();
+  const problem = () => {
+    if (viewerAt !== index) return;
+    const box = document.createElement("div");
+    box.className = "problem";
+    box.textContent = "This file cannot be shown inside Phone-O-Mac. Use “Open in default app” above, " +
+      "or press → for the next one.";
+    stage.replaceChildren(box);
+  };
+  if (f.kind === "video") {
+    const video = document.createElement("video");
+    video.controls = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.onerror = problem;
+    video.onended = () => { if ($("vauto").checked && viewerAt === index) step(1); };
+    video.src = "/dfile?id=" + f.id;
+    stage.append(video);
+  } else {
+    const img = document.createElement("img");
+    img.alt = f.name;
+    img.onerror = problem;
+    img.src = "/dfile?id=" + f.id;
+    stage.append(img);
+    const nextPhoto = drive.media[index + 1];
+    if (nextPhoto && nextPhoto.kind === "photo") new Image().src = "/dfile?id=" + nextPhoto.id;  // warm up
+  }
+}
+
+function step(by) {
+  const to = viewerAt + by;
+  if (to >= 0 && to < drive.media.length) showItem(to);
+}
+
+document.addEventListener("keydown", (e) => {
+  if ($("viewer").hidden) return;
+  if (e.key === "ArrowRight") { step(1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { step(-1); e.preventDefault(); }
+  else if (e.key === "Escape") { closeViewer(); e.preventDefault(); }
+  else if (e.key === " ") {
+    const video = $("vstage").querySelector("video");
+    if (video) { if (video.paused) video.play(); else video.pause(); }
+    e.preventDefault();
+  }
+});
+$("vnext").onclick = () => step(1);
+$("vprev").onclick = () => step(-1);
+$("vclose").onclick = closeViewer;
+$("vopen").onclick = () => viewerAt >= 0 && api("/api/drive/open", { id: drive.media[viewerAt].id });
+$("vreveal").onclick = () => viewerAt >= 0 && api("/api/drive/reveal", { id: drive.media[viewerAt].id });
+try { $("vauto").checked = localStorage.getItem("autoNext") === "1"; } catch {}
+$("vauto").onchange = () => { try { localStorage.setItem("autoNext", $("vauto").checked ? "1" : "0"); } catch {} };
+
+$("dUp").onclick = () => {
+  if (drive.path === null) return;
+  if (drive.path === drive.root.path) return loadPlaces();
+  openFolder(drive.path.slice(0, drive.path.lastIndexOf("/")) || "/");
+};
+$("dType").onchange = $("dSort").onchange = renderDrive;
+$("dHidden").onchange = $("dRefresh").onclick = () => drive.path === null ? loadPlaces() : openFolder(drive.path);
+
+if (native) {
+  $("sources").hidden = false;
+  for (const button of $("sources").children) button.onclick = () => setSource(button.dataset.source);
+  showSourceButtons();
+}
+function showSourceButtons() {
+  for (const button of $("sources").children) button.classList.toggle("on", button.dataset.source === source);
+}
 
 waitForPhone();
 poll();

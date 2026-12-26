@@ -471,6 +471,30 @@ func handle(path: String, body: [String: Any]) throws -> Any {
         try fm.createDirectory(at: dest, withIntermediateDirectories: true)
         DispatchQueue.main.async { NSWorkspace.shared.open(dest) }
         return ["ok": true]
+    case "/api/drive/places":
+        return drivePlaces()
+    case "/api/drive/list":
+        let query = url?.queryItems
+        return try driveList(path: query?.first { $0.name == "path" }?.value ?? "",
+                             showHidden: query?.first { $0.name == "hidden" }?.value == "1")
+    case "/api/drive/open":  // a photo or video, in the app the Mac uses for it
+        guard let file = (body["id"] as? Int).flatMap({ driveFiles[$0] }), file.kind != "other" else {
+            throw Failure("That file is no longer listed. Press Refresh.")
+        }
+        DispatchQueue.main.async { NSWorkspace.shared.open(file.url) }
+        return ["ok": true]
+    case "/api/drive/reveal":  // shows a file or folder in Finder, never opens it
+        if let file = (body["id"] as? Int).flatMap({ driveFiles[$0] }) {
+            DispatchQueue.main.async { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }
+            return ["ok": true]
+        }
+        let folder = URL(fileURLWithPath: body["path"] as? String ?? "", isDirectory: true)
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: folder.path, isDirectory: &isDir), isDir.boolValue else {
+            throw Failure("That folder is no longer there.")
+        }
+        DispatchQueue.main.async { NSWorkspace.shared.open(folder) }
+        return ["ok": true]
     case "/api/terms":
         DispatchQueue.main.async { NSWorkspace.shared.open(URL(string: termsURL)!) }
         return ["ok": true]
@@ -496,6 +520,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(self, forURLScheme: "app")
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "api")
+        config.mediaTypesRequiringUserActionForPlayback = []
+        if #available(macOS 12.3, *) { config.preferences.isElementFullscreenEnabled = true }
         web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
 
@@ -558,7 +584,31 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             task.didReceive(data ?? Data())
             task.didFinish()
         }
-        if url.path == "/thumb" {
+        func id() -> Int? {
+            URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first { $0.name == "id" }?.value.flatMap { Int($0) }
+        }
+        if url.path == "/dthumb" {
+            let file = id().flatMap { driveFiles[$0] }
+            thumbQueue.addOperation {
+                let data = file.flatMap(driveThumbnail)
+                DispatchQueue.main.async { reply(data, "image/jpeg") }
+            }
+        } else if url.path == "/dfile" {
+            let file = id().flatMap { driveFiles[$0] }
+            let range = task.request.value(forHTTPHeaderField: "Range")
+            DispatchQueue.global(qos: .userInitiated).async {
+                let answer = file.flatMap { driveRead($0.url, range: range) }
+                DispatchQueue.main.async {
+                    guard self.liveTasks.remove(key) != nil else { return }
+                    let response = HTTPURLResponse(url: url, statusCode: answer?.status ?? 404, httpVersion: "HTTP/1.1",
+                                                   headerFields: answer?.headers ?? ["Content-Type": "text/plain"])!
+                    task.didReceive(response)
+                    task.didReceive(answer?.body ?? Data())
+                    task.didFinish()
+                }
+            }
+        } else if url.path == "/thumb" {
             let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
             let media = items?.first { $0.name == "id" }?.value.flatMap { Int($0) }.flatMap { library[$0] }
             thumbQueue.addOperation {

@@ -18,9 +18,28 @@ macOS cannot browse Android phones on its own. Phone-O-Mac is a small native app
 - Progress, speed and time left; cancel at any point
 - Running a copy again skips files that are already there
 - Never changes or deletes anything on the phone
+- **Drives & folders:** browse an external hard drive, or any folder on your Mac, with folders, thumbnails and
+  file sizes. Open any photo or video, then step through the folder with Next and Previous or the arrow keys.
+  Read-only; it never changes your files
 - No external libraries; built for Apple Silicon and Intel (macOS 11 or later)
 
-## Two modes
+![Browsing a hard drive: folders and thumbnails](docs/screenshots/drive-folder.png)
+
+## Drives & folders
+
+Press **Drives & folders** at the top to browse a plugged-in hard drive, or your Pictures, Movies and other folders.
+
+- Folders, photos, videos and other files, with a filter (everything, photos, videos) and sorting (name, newest, largest)
+- Click a photo or video to open it. **Next** and **Previous** (or the ← and → keys) move through the folder, and
+  videos start playing straight away. Tick "Play next automatically" to go on by itself when a video ends
+- Formats the app cannot show (for example MKV or RAW photos) say so, with a button to open them in the app your Mac
+  uses for them
+- macOS may ask for permission the first time you open a drive or a folder such as Pictures. If it did not, allow
+  Phone-O-Mac under System Settings → Privacy & Security → Files and Folders
+
+![Opening a photo, with Next and Previous](docs/screenshots/drive-viewer.png)
+
+## Two modes (for the phone)
 
 | | Easy mode | Fast mode |
 |---|---|---|
@@ -45,7 +64,7 @@ Needs Xcode.
 sh mac/build.sh
 ```
 
-This produces `dist/Phone-O-Mac.app` and `dist/Phone-O-Mac-1.0.0.dmg`.
+This produces `dist/Phone-O-Mac.app` and `dist/Phone-O-Mac-1.1.0.dmg`.
 
 To sign and notarize (needs an Apple Developer Program membership), store your credentials once with
 `xcrun notarytool store-credentials phoneomac`, then:
@@ -79,14 +98,16 @@ Blocker) back to how you had them when you no longer need it.
 |---|---|
 | `mac/main.swift` | The app: window, fast mode, copying |
 | `mac/mtp.swift` | Easy mode: MTP over USB |
+| `mac/drive.swift` | Drives & folders: listing, thumbnails, file serving |
 | `index.html` | The user interface |
 | `mac/build.sh`, `mac/icon.swift` | Build the app, icon and DMG |
 | `server.py`, `Phone-O-Mac.command` | Older browser version (`adb` only) |
 
 ## Status
 
-Tested with a Samsung Galaxy S24 on an Apple Silicon Mac. Other phones, Intel Macs and older macOS
-versions are untested.
+Tested with a Samsung Galaxy S24 on an Apple Silicon Mac. The drive browser was tested with sample photos and
+videos on that Mac, not yet with an external hard drive. Other phones, Intel Macs and older macOS versions are
+untested.
 
 ## License
 
