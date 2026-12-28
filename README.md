@@ -75,7 +75,7 @@ Needs Xcode.
 sh mac/build.sh
 ```
 
-This produces `dist/Phone-O-Mac.app` and `dist/Phone-O-Mac-1.1.0.dmg`.
+This produces `dist/Phone-O-Mac.app` and `dist/Phone-O-Mac-1.3.0.dmg`.
 
 To sign and notarize (needs an Apple Developer Program membership), store your credentials once with
 `xcrun notarytool store-credentials phoneomac`, then:
