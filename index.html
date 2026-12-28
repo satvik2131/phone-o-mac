@@ -160,6 +160,8 @@
   #film img.on { opacity:1; outline:2px solid #fff; outline-offset:1px; }
   .keys { text-align:center; color:#8b8b92; font-size:12px; padding:0 0 12px; }
   kbd { background:#26262a; border:1px solid #3a3a40; border-radius:5px; padding:0 6px; font:11px ui-monospace, monospace; color:#ddd; }
+  #zoomHud { position:fixed; right:18px; bottom:18px; z-index:99; background:rgba(30,30,34,.88); color:#fff; padding:7px 13px; border-radius:10px; font-weight:600; font-size:13px; pointer-events:none; opacity:0; transition:opacity .2s; }
+  #zoomHud.on { opacity:1; }
 </style>
 </head>
 <body>
@@ -282,6 +284,14 @@ let files = [], shown = [], rendered = 0, lastIndex = null, copying = false;
 let phoneFolder = "", typeFilter = "all", scanText = "", moreFolders = false;
 let source = "phone", generation = 0;  // switching modes or views abandons the previous wait
 const selected = new Set();
+let zoomTimer = 0;
+window.showZoom = (pct) => {  // called by the Mac app after Cmd +, Cmd -, Cmd 0
+  const hud = $("zoomHud");
+  hud.textContent = pct + "%";
+  hud.classList.add("on");
+  clearTimeout(zoomTimer);
+  zoomTimer = setTimeout(() => hud.classList.remove("on"), 1100);
+};
 
 async function api(path, body) {
   if (native) return native.postMessage({ path, body: body || {} });
@@ -1170,5 +1180,6 @@ if (native) fetchPlaces().catch(() => {});
 waitForPhone();
 poll();
 </script>
+<div id="zoomHud" aria-live="polite"></div>
 </body>
 </html>

@@ -522,6 +522,27 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     let thumbQueue = OperationQueue()
     var liveTasks = Set<ObjectIdentifier>()
 
+    // MARK: Zoom (Cmd +, Cmd -, Cmd 0). Remembered between launches.
+    static let zoomSteps: [Double] = [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0]
+
+    func setZoom(_ value: Double, announce: Bool = true) {
+        let z = min(max(value, App.zoomSteps.first!), App.zoomSteps.last!)
+        web.pageZoom = CGFloat(z)
+        UserDefaults.standard.set(z, forKey: "zoom")
+        if announce {
+            web.evaluateJavaScript("window.showZoom && window.showZoom(\(Int((z * 100).rounded())))", completionHandler: nil)
+        }
+    }
+    @objc func zoomIn(_ sender: Any?) {
+        let z = web.pageZoom
+        setZoom(App.zoomSteps.first { Double($0) > Double(z) + 0.001 } ?? App.zoomSteps.last!)
+    }
+    @objc func zoomOut(_ sender: Any?) {
+        let z = web.pageZoom
+        setZoom(App.zoomSteps.last { Double($0) < Double(z) - 0.001 } ?? App.zoomSteps.first!)
+    }
+    @objc func zoomReset(_ sender: Any?) { setZoom(1.0) }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         thumbQueue.maxConcurrentOperationCount = 4
         let config = WKWebViewConfiguration()
@@ -531,6 +552,18 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         if #available(macOS 12.3, *) { config.preferences.isElementFullscreenEnabled = true }
         web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
+        let saved = UserDefaults.standard.double(forKey: "zoom")
+        if saved > 0 { setZoom(saved, announce: false) }
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self = self, event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+                    .subtracting([.shift, .numericPad, .function]) == .command else { return event }
+            switch event.charactersIgnoringModifiers {
+            case "=", "+": self.zoomIn(nil); return nil
+            case "-", "_": self.zoomOut(nil); return nil
+            case "0": self.zoomReset(nil); return nil
+            default: return event
+            }
+        }
 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 750),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -672,6 +705,9 @@ func buildMenu() -> NSMenu {
                          ("Quit Phone-O-Mac", #selector(NSApplication.terminate(_:)), "q")])
     submenu("Edit", [("Cut", #selector(NSText.cut(_:)), "x"), ("Copy", #selector(NSText.copy(_:)), "c"),
                      ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
+    submenu("View", [("Actual Size", #selector(App.zoomReset(_:)), "0"),
+                     ("Zoom In", #selector(App.zoomIn(_:)), "+"),
+                     ("Zoom Out", #selector(App.zoomOut(_:)), "-")])
     submenu("Window", [("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")])
     return main
 }

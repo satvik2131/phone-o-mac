@@ -6,7 +6,7 @@
 #   SIGN_ID="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=phoneomac sh mac/build.sh
 set -eu
 
-VERSION=1.1.0
+VERSION=1.2.0
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DIST="$ROOT/dist"
 APP="$DIST/Phone-O-Mac.app"
