@@ -39,6 +39,8 @@ The list updates by itself when you plug a drive in or out.
   thumbnails shows what is next, and videos start playing straight away
 - **Play all** opens the first item. "Play next automatically" goes on by itself: after a video ends, or after 4 seconds
   on a photo
+- **Videos play full screen** in Apple's own player, so iPhone HDR clips look right and not dark. The buttons fade
+  away while you watch and come back when you move the mouse. **F** or the Full screen button leaves and re-enters it.
 - **Zoom** with ⌘ + and ⌘ − (⌘ 0 for normal size). It is remembered the next time you open the app, and also
   in the **View** menu
 - Formats the app cannot show (for example MKV or RAW photos) say so, with a button to open them in the app your Mac

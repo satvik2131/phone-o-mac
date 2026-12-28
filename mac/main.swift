@@ -1,5 +1,6 @@
 // Phone-O-Mac: native macOS app. The UI is index.html in a WKWebView; this file does
 // everything else by driving adb. No local web server, no open ports.
+import AVFoundation
 import Cocoa
 import WebKit
 
@@ -502,6 +503,45 @@ func handle(path: String, body: [String: Any]) throws -> Any {
             }
         }
         return ["ok": true]
+    case "/api/fullscreen":  // the viewer asks for the window to go full screen, or back
+        let want = body["on"] as? Bool ?? false
+        DispatchQueue.main.async {
+            if want != delegate.isFullScreen { delegate.window.toggleFullScreen(nil) }
+        }
+        return ["ok": true]
+    case "/api/player/load":  // plays a video from a drive with the native player; ok=false means use the page's own
+        guard let file = (body["id"] as? Int).flatMap({ driveFiles[$0] }), file.kind == "video" else {
+            throw Failure("That file is no longer listed. Press Refresh.")
+        }
+        let asset = AVURLAsset(url: file.url)
+        let loaded = DispatchSemaphore(value: 0)
+        asset.loadValuesAsynchronously(forKeys: ["playable", "tracks"]) { loaded.signal() }
+        _ = loaded.wait(timeout: .now() + 15)
+        guard asset.isPlayable, !asset.tracks(withMediaType: .video).isEmpty else { return ["ok": false] }
+        var accepted = false
+        DispatchQueue.main.sync {
+            accepted = delegate.player.load(asset, seq: body["seq"] as? Int ?? 0,
+                                            volume: body["volume"] as? Double ?? 1, muted: body["muted"] as? Bool ?? false)
+        }
+        return ["ok": true, "current": accepted]
+    case "/api/player/stop":
+        DispatchQueue.main.sync { delegate.player.stop(seq: body["seq"] as? Int ?? 0) }
+        return ["ok": true]
+    case "/api/player/cmd":
+        let name = body["cmd"] as? String ?? "", value = body["value"] as? Double ?? 0
+        DispatchQueue.main.async { delegate.player.command(name, value) }
+        return ["ok": true]
+    case "/api/player/state":
+        var out: [String: Any] = [:]
+        DispatchQueue.main.sync { out = delegate.player.state() }
+        return out
+    case "/api/player/place":
+        let x = body["x"] as? Double ?? 0, y = body["y"] as? Double ?? 0
+        let w = body["w"] as? Double ?? 1, h = body["h"] as? Double ?? 1
+        DispatchQueue.main.async {
+            if let bounds = delegate.window.contentView?.bounds { delegate.player.place(x: x, y: y, w: w, h: h, in: bounds) }
+        }
+        return ["ok": true]
     case "/api/terms":
         DispatchQueue.main.async { NSWorkspace.shared.open(URL(string: termsURL)!) }
         return ["ok": true]
@@ -519,6 +559,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
                  WKURLSchemeHandler, WKNavigationDelegate {
     var window: NSWindow!
     var web: WKWebView!
+    let player = NativePlayer()
     let thumbQueue = OperationQueue()
     var liveTasks = Set<ObjectIdentifier>()
 
@@ -543,6 +584,18 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     }
     @objc func zoomReset(_ sender: Any?) { setZoom(1.0) }
 
+    // MARK: Full screen (used by the photo and video viewer)
+    var isFullScreen: Bool { window.styleMask.contains(.fullScreen) }
+    func windowDidResize(_ notification: Notification) {
+        if let bounds = window.contentView?.bounds { player.layout(in: bounds) }
+    }
+    func windowDidEnterFullScreen(_ notification: Notification) {
+        web.evaluateJavaScript("window.nativeFull && window.nativeFull(true)", completionHandler: nil)
+    }
+    func windowDidExitFullScreen(_ notification: Notification) {
+        web.evaluateJavaScript("window.nativeFull && window.nativeFull(false)", completionHandler: nil)
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         thumbQueue.maxConcurrentOperationCount = 4
         let config = WKWebViewConfiguration()
@@ -552,6 +605,13 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         if #available(macOS 12.3, *) { config.preferences.isElementFullscreenEnabled = true }
         web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
+        web.setValue(false, forKey: "drawsBackground")  // lets a playing video show through the page
+        let container = NSView()
+        player.view.frame = container.bounds
+        container.addSubview(player.view)
+        web.frame = container.bounds
+        web.autoresizingMask = [.width, .height]
+        container.addSubview(web)
         let saved = UserDefaults.standard.double(forKey: "zoom")
         if saved > 0 { setZoom(saved, announce: false) }
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -568,8 +628,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 750),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
+        window.backgroundColor = NSColor(calibratedWhite: 0.05, alpha: 1)  // what shows around a playing video
         window.title = "Phone-O-Mac"
-        window.contentView = web
+        window.contentView = container
         window.contentMinSize = NSSize(width: 700, height: 450)
         window.delegate = self
         window.center()

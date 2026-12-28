@@ -150,7 +150,28 @@
   .vtop .btn { background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.18); color:#fff; }
   .vtop .tog i { background:rgba(255,255,255,.22); }
   #vstage { min-height:0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); place-items:center; padding:0 90px 8px; }
-  #vstage img, #vstage video { max-width:100%; max-height:100%; object-fit:contain; border-radius:6px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+  #vstage img, #vstage video { max-width:100%; max-height:100%; object-fit:contain; border-radius:6px; }
+  /* iPhone HDR clips look dim unless the video may use the display's full brightness range */
+  #vstage video { dynamic-range-limit:no-limit; background:#000; }
+  /* full screen: the picture fills the screen; the buttons only show while the mouse moves */
+  #viewer.full { grid-template-rows:minmax(0,1fr); }
+  #viewer.full .vtop { position:absolute; top:0; left:0; right:0; z-index:4; transition:opacity .25s; }
+  #viewer.full #vbottom { display:none; }
+  #viewer.full #vstage { padding:0; }
+  #viewer.full #vstage img, #viewer.full #vstage video { width:100%; height:100%; border-radius:0; }
+  #viewer.full .arrow { z-index:4; transition:opacity .25s; }
+  #viewer.full .ncontrols { bottom:30px; }
+  #viewer.full.idle { cursor:none; }
+  #viewer.full.idle .vtop, #viewer.full.idle .arrow, #viewer.full.idle .ncontrols { opacity:0; pointer-events:none; }
+  /* a video playing in the Mac's own player shows through the page, so nothing may paint over it */
+  html.nvid, html.nvid body, html.nvid #viewer, html.nvid #vstage { background:transparent !important; }
+  html.nvid #app { visibility:hidden; }
+  .ncontrols { position:absolute; left:50%; bottom:128px; transform:translateX(-50%); z-index:5; width:min(760px, calc(100% - 200px)); display:flex; align-items:center; gap:12px; padding:9px 16px; border-radius:14px; background:rgba(40,40,44,.72); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); color:#fff; font-size:12px; font-variant-numeric:tabular-nums; transition:opacity .25s; }
+  .ncontrols button { border:0; background:none; color:#fff; font-size:17px; width:28px; height:28px; padding:0; border-radius:6px; }
+  .ncontrols button:hover { background:rgba(255,255,255,.15); }
+  .ncontrols input[type=range] { accent-color:#fff; height:4px; margin:0; }
+  .ncontrols .seek { flex:1; min-width:0; }
+  .ncontrols .vol { width:74px; }
   #vstage .problem { max-width:520px; text-align:center; color:#ddd; line-height:1.5; }
   .arrow { position:absolute; top:50%; transform:translateY(-50%); width:50px; height:50px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.12); color:#fff; font-size:26px; line-height:1; padding:0 0 4px; }
   .arrow:disabled { opacity:.2; cursor:default; }
@@ -265,14 +286,15 @@
     <div><div class="t" id="vname"></div><div class="c" id="vinfo"></div></div>
     <span class="grow"></span>
     <label class="tog" title="Go on to the next one by itself: after a video ends, or after 4 seconds on a photo"><input type="checkbox" id="vauto"><i></i>Play next automatically</label>
+    <button class="btn" id="vfull" title="Full screen (F)">⤢ Full screen</button>
     <button class="btn" id="vreveal">Show in Finder</button>
     <button class="btn" id="vopen">Open in default app</button>
   </div>
   <div id="vstage"></div>
   <button class="arrow" id="vprev" title="Previous (←)">‹</button>
   <button class="arrow" id="vnext" title="Next (→)">›</button>
-  <div><div id="film"></div>
-    <div class="keys"><kbd>←</kbd> <kbd>→</kbd> previous / next &nbsp;·&nbsp; <kbd>Space</kbd> play / pause &nbsp;·&nbsp; <kbd>Esc</kbd> close</div></div>
+  <div id="vbottom"><div id="film"></div>
+    <div class="keys"><kbd>←</kbd> <kbd>→</kbd> previous / next &nbsp;·&nbsp; <kbd>Space</kbd> play / pause &nbsp;·&nbsp; <kbd>F</kbd> full screen &nbsp;·&nbsp; <kbd>Esc</kbd> close</div></div>
 </div>
 
 <script>
@@ -288,6 +310,7 @@ let zoomTimer = 0;
 window.showZoom = (pct) => {  // called by the Mac app after Cmd +, Cmd -, Cmd 0
   const hud = $("zoomHud");
   hud.textContent = pct + "%";
+  setTimeout(placeNative, 60);
   hud.classList.add("on");
   clearTimeout(zoomTimer);
   zoomTimer = setTimeout(() => hud.classList.remove("on"), 1100);
@@ -1060,7 +1083,42 @@ new IntersectionObserver((entries) => {
 
 // ---- Viewer: open any photo or video, then step through the folder
 
+let isFull = false, weWentFull = false, leftFull = false, idleTimer = 0;
+
+function wakeControls() {
+  const v = $("viewer");
+  v.classList.remove("idle");
+  clearTimeout(idleTimer);
+  if (isFull) idleTimer = setTimeout(() => v.classList.add("idle"), 2500);
+}
+
+function setFull(on) {
+  if (native) api("/api/fullscreen", { on });
+  else if (on) $("viewer").requestFullscreen?.().catch(() => {});
+  else if (document.fullscreenElement) document.exitFullscreen();
+}
+
+function toggleFull() {
+  leftFull = isFull;  // leaving on purpose stops videos from pulling them back in
+  weWentFull = !isFull;
+  setFull(!isFull);
+}
+
+// The Mac app calls this when the window really did enter or leave full screen.
+window.nativeFull = (on) => {
+  const was = isFull;
+  isFull = on;
+  $("viewer").classList.toggle("full", on);
+  $("vfull").textContent = on ? "⤡ Exit full screen" : "⤢ Full screen";
+  placeNative();
+  if (was && !on && !$("viewer").hidden) leftFull = true;  // they left on purpose: do not pull them back in
+  wakeControls();
+};
+document.addEventListener("fullscreenchange", () => window.nativeFull(!!document.fullscreenElement));  // browser mode
+
 function openViewer(index, play = false) {
+  leftFull = false;
+  weWentFull = false;
   $("viewer").hidden = false;
   $("viewer").focus();
   if (play) $("vauto").checked = true;
@@ -1068,8 +1126,92 @@ function openViewer(index, play = false) {
   showItem(index);
 }
 
+// ---- Videos play in the Mac's own player (correct colours for iPhone HDR); this draws the buttons for it.
+let nseq = 0, npoll = 0, nctl = null;
+
+function placeNative() {
+  if (!native || !nctl) return;
+  const s = $("vstage"), r = s.getBoundingClientRect(), cs = getComputedStyle(s);
+  const x = r.left + parseFloat(cs.paddingLeft), y = r.top + parseFloat(cs.paddingTop);
+  const w = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const h = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  api("/api/player/place", { x: x / innerWidth, y: y / innerHeight, w: w / innerWidth, h: h / innerHeight });
+}
+window.addEventListener("resize", placeNative);
+
+function stopNative() {
+  clearInterval(npoll);
+  npoll = 0;
+  document.documentElement.classList.remove("nvid");
+  if (nctl) { nctl.remove(); nctl = null; }
+}
+
+const timeText = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+function nativeControls(index) {
+  const bar = make("div", "ncontrols");
+  const play = make("button"), cur = make("span", "", "0:00"), dur = make("span", "", "0:00"), mute = make("button");
+  const seek = make("input", "seek"), vol = make("input", "vol");
+  seek.type = vol.type = "range";
+  seek.min = 0; seek.max = 1000; seek.value = 0;
+  vol.min = 0; vol.max = 1; vol.step = 0.05;
+  let volume = 1, muted = false;
+  try { volume = parseFloat(localStorage.getItem("vol") ?? "1"); muted = localStorage.getItem("muted") === "1"; } catch {}
+  vol.value = volume;
+  let paused = false, length = 0, dragging = false;
+  const cmd = (c, value = 0) => api("/api/player/cmd", { cmd: c, value });
+  play.title = "Play / pause (Space)";
+  play.onclick = () => cmd(paused ? "play" : "pause");
+  seek.oninput = () => { dragging = true; cur.textContent = timeText(seek.value / 1000 * length); };
+  seek.onchange = () => { dragging = false; cmd("seek", seek.value / 1000 * length); };
+  vol.oninput = () => { volume = +vol.value; muted = false; cmd("volume", volume); cmd("mute", 0); try { localStorage.setItem("vol", volume); localStorage.setItem("muted", "0"); } catch {} paint(); };
+  mute.onclick = () => { muted = !muted; cmd("mute", muted ? 1 : 0); try { localStorage.setItem("muted", muted ? "1" : "0"); } catch {} paint(); };
+  const paint = () => { play.textContent = paused ? "▶" : "⏸"; mute.textContent = muted || volume === 0 ? "🔇" : "🔊"; };
+  bar.append(play, cur, seek, dur, mute, vol);
+  bar.update = (s) => {
+    paused = s.paused; length = s.d;
+    if (!dragging) { seek.value = length ? Math.round(s.t / length * 1000) : 0; cur.textContent = timeText(s.t); }
+    dur.textContent = timeText(length);
+    paint();
+  };
+  bar.toggle = () => cmd(paused ? "play" : "pause");
+  bar.settings = () => ({ volume, muted });
+  paint();
+  return bar;
+}
+
+// Resolves true if the native player took the video, false if the page's own <video> should be used.
+async function playNative(f, index, seq, fallback) {
+  const bar = nativeControls(index);
+  let res;
+  try { res = await api("/api/player/load", { id: f.id, seq, ...bar.settings() }); } catch { return false; }
+  if (seq !== nseq) return true;  // they already moved on; the newer item owns the player
+  if (!res || !res.ok) return false;
+  nctl = bar;
+  $("viewer").append(bar);
+  document.documentElement.classList.add("nvid");
+  placeNative();
+  const startedAt = Date.now();
+  npoll = setInterval(async () => {
+    let s;
+    try { s = await api("/api/player/state", {}); } catch { return; }
+    if (seq !== nseq || !s) return;
+    if (s.failed) { stopNative(); fallback(); return; }
+    if (!s.open) return;
+    bar.update(s);
+    if (s.ended && Date.now() - startedAt > 800) {
+      clearInterval(npoll); npoll = 0;
+      if ($("vauto").checked && viewerAt === index) step(1);
+    }
+  }, 200);
+  return true;
+}
+
 function stopMedia() {
   clearTimeout(slideTimer);
+  nseq++;
+  if (native) api("/api/player/stop", { seq: nseq });
+  stopNative();
   for (const video of $("vstage").querySelectorAll("video")) {
     video.pause();
     video.removeAttribute("src");
@@ -1079,6 +1221,9 @@ function stopMedia() {
 }
 
 function closeViewer() {
+  if (isFull && weWentFull) setFull(false);
+  weWentFull = false;
+  clearTimeout(idleTimer);
   $("viewer").hidden = true;
   stopMedia();
   $("film").replaceChildren();
@@ -1116,7 +1261,9 @@ function showItem(index) {
     if (viewerAt !== index) return;
     stage.replaceChildren(make("div", "problem", "This file cannot be shown inside Phone-O-Mac. Use “Open in default app” above, or press → for the next one."));
   };
-  if (f.kind === "video") {
+  const useWebVideo = (f, index) => {
+    if (viewerAt !== index) return;
+    stage.replaceChildren();
     const video = make("video");
     video.controls = true;
     video.autoplay = true;
@@ -1125,6 +1272,11 @@ function showItem(index) {
     video.onended = () => { if ($("vauto").checked && viewerAt === index) step(1); };
     video.src = "/dfile?id=" + f.id;
     stage.append(video);
+  };
+  if (f.kind === "video") {
+    if (!isFull && !leftFull) { weWentFull = true; setFull(true); }  // videos always play full screen
+    if (native) playNative(f, index, nseq, () => useWebVideo(f, index)).then((took) => { if (!took) useWebVideo(f, index); });
+    else useWebVideo(f, index);
   } else {
     const img = make("img");
     img.alt = f.name;
@@ -1150,15 +1302,19 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight") { step(1); e.preventDefault(); }
   else if (e.key === "ArrowLeft") { step(-1); e.preventDefault(); }
   else if (e.key === "Escape") { closeViewer(); e.preventDefault(); }
+  else if (e.key === "f" || e.key === "F") { toggleFull(); e.preventDefault(); }
   else if (e.key === " ") {
     const video = $("vstage").querySelector("video");
-    if (video) { if (video.paused) video.play(); else video.pause(); }
+    if (nctl) nctl.toggle();
+    else if (video) { if (video.paused) video.play(); else video.pause(); }
     e.preventDefault();
   }
 });
 $("vnext").onclick = () => step(1);
 $("vprev").onclick = () => step(-1);
 $("vclose").onclick = closeViewer;
+$("vfull").onclick = toggleFull;
+$("viewer").addEventListener("mousemove", wakeControls);
 $("vopen").onclick = () => viewerAt >= 0 && api("/api/drive/open", { id: drive.media[viewerAt].id });
 $("vreveal").onclick = () => viewerAt >= 0 && api("/api/drive/reveal", { id: drive.media[viewerAt].id });
 $("vauto").onchange = () => {
